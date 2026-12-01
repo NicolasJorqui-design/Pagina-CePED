@@ -16,6 +16,12 @@
                 <img src="{{ noticia.imagen.url }}" class="img-fluid rounded mb-4 shadow-sm w-100" alt="{{ noticia.titulo }}" style="max-height: 450px; object-fit: cover;">
             {% endif %}
 
+            {% if noticia.fecha_evento %}
+                <span class="text-muted small">
+                    <i class="bi bi-calendar-event me-1"></i> Evento: {{ noticia.fecha_evento|date:"d/m/Y" }}
+                </span>
+            {% endif %}
+
             <div class="lead fw-normal text-secondary mb-4">
                 {{ noticia.resumen }}
             </div>

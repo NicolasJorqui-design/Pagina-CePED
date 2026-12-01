@@ -1,0 +1,86 @@
+import mercadopago
+from django.conf import settings
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from afiliacion.models import PerfilAfiliado
+from .models import PagoCuota
+
+def _datos_iniciales_afiliado(request):
+    institucion_inicial = ""
+    email_inicial = ""
+
+    if request.user.is_authenticated:
+        email_inicial = request.user.email or ""
+        perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
+        if perfil:
+            institucion_inicial = perfil.institucion
+
+    return institucion_inicial, email_inicial
+
+def pagar_cuota(request):
+    institucion_inicial, email_inicial = _datos_iniciales_afiliado(request)
+    periodo_actual = "2026-12"
+
+    contexto = {
+        "monto": settings.MP_CUOTA_MONTO,
+        "institucion_inicial": institucion_inicial,
+        "email_inicial": email_inicial,
+        "periodo_actual": periodo_actual,
+    }
+
+    if request.method == "POST":
+        institucion = request.POST.get("institucion", "").strip()
+        email = request.POST.get("email", "").strip()
+        periodo = request.POST.get("periodo", periodo_actual).strip()
+
+        contexto["institucion_inicial"] = institucion
+        contexto["email_inicial"] = email
+        contexto["periodo_actual"] = periodo
+
+        if not institucion or not email:
+            messages.error(request, "Completá el nombre de la institución y el correo electrónico.")
+            return render(request, "pagos/pagar_cuota.html", contexto)
+
+        pago = PagoCuota.objects.create(
+            institucion=institucion,
+            email=email,
+            periodo=periodo,
+            monto=settings.MP_CUOTA_MONTO,
+        )
+
+        sdk = mercadopago.SDK(settings.MP_ACCESS_TOKEN)
+        base_url = request.build_absolute_uri("/")[:-1]
+
+        preference_data = {
+            "items": [
+                {
+                    "title": f"Cuota Mensual CePED ({periodo})",
+                    "quantity": 1,
+                    "currency_id": "ARS",
+                    "unit_price": float(settings.MP_CUOTA_MONTO),
+                }
+            ],
+            "payer": {
+                "email": email,
+            },
+            "external_reference": str(pago.id),
+            "back_urls": {
+                "success": f"{base_url}/pagos/resultado/?pago_id={pago.id}&resultado=exito",
+                "failure": f"{base_url}/pagos/resultado/?pago_id={pago.id}&resultado=error",
+                "pending": f"{base_url}/pagos/resultado/?pago_id={pago.id}&resultado=pendiente",
+            },
+        }
+
+        preference_response = sdk.preference().create(preference_data)
+        response_data = preference_response.get("response", {})
+
+        if "init_point" in response_data:
+            pago.preference_id = response_data.get("id", "")
+            pago.save()
+            return redirect(response_data["init_point"])
+
+        pago.estado = "rechazado"
+        pago.save()
+        messages.error(request, "No se pudo iniciar el pago con Mercado Pago. Verificá tus credenciales.")
+
+    return render(request, "pagos/pagar_cuota.html", contexto)

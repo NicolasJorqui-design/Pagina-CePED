@@ -1,22 +1,21 @@
 from django.db import models
 
 class Noticia(models.Model):
-    TIPO_CHOICES = [
-        ('NOTICIA', 'Noticia'),
-        ('EVENTO', 'Evento / Webinar / Congreso'),
+    TIPOS = [
+        ("noticia", "Noticia / Novedad"),
+        ("evento", "Próximo Evento"),
     ]
 
-    titulo = models.CharField(max_length=200, verbose_name="Título")
-    tipo = models.CharField(max_length=20, choices=TIPO_CHOICES, default='NOTICIA')
-    resumen = models.CharField(max_length=300, verbose_name="Resumen corto")
-    contenido = models.TextField(verbose_name="Contenido completo")
-    imagen = models.ImageField(upload_to='noticias/', blank=True, null=True, verbose_name="Imagen destacada")
-    fecha_publicacion = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de publicación")
+    titulo = models.CharField(max_length=200)
+    tipo = models.CharField(max_length=20, choices=TIPOS, default="noticia")
+    resumen = models.TextField(max_length=350)
+    contenido = models.TextField()
+    imagen = models.ImageField(upload_to="novedades/", blank=True, null=True)
+    fecha_evento = models.DateField(blank=True, null=True)
+    fecha_publicacion = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Noticia o Evento"
-        verbose_name_plural = "Noticias y Eventos"
-        ordering = ['-fecha_publicacion']
+        ordering = ["-fecha_publicacion"]
 
     def __str__(self):
-        return self.titulo
+        return f"[{self.get_tipo_display()}] {self.titulo}"

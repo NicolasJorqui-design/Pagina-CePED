@@ -8,6 +8,7 @@ urlpatterns = [
     path('', include('core.urls')),
     path('afiliacion/', include('afiliacion.urls')),  # Enlazamos la app afiliacion
     path('novedades/', include('novedades.urls')), # Enlazamos la app novedades
+    path("pagos/", include("pagos.urls")), # Enlazamos la app pagos
 ]
 
 if settings.DEBUG:

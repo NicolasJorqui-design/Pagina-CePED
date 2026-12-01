@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 class SolicitudAfiliacion(models.Model):
@@ -25,3 +26,22 @@ class SolicitudAfiliacion(models.Model):
 
     def __str__(self):
         return f"{self.institucion} - {self.responsable_contacto}"
+
+class PerfilAfiliado(models.Model):
+    ESTADOS = [
+        ("activo", "Activo"),
+        ("pendiente", "Pendiente de validación"),
+        ("suspendido", "Suspendido"),
+    ]
+
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="perfil_afiliado",
+    )
+    institucion = models.CharField(max_length=150)
+    cuit = models.CharField(max_length=20, blank=True)
+    estado = models.CharField(max_length=20, choices=ESTADOS, default="activo")
+
+    def __str__(self):
+        return f"{self.institucion} ({self.usuario.username})"

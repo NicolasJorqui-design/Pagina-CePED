@@ -9,11 +9,14 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
-
+import os
+from dotenv import load_dotenv
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv()
 
 
 # Quick-start development settings - unsuitable for production
@@ -40,6 +43,7 @@ INSTALLED_APPS = [
     'core',
     'novedades',
     'afiliacion',
+    'pagos',
 ]
 
 MIDDLEWARE = [
@@ -138,3 +142,12 @@ STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
 # Archivos multimedia subidos desde el panel de administración o formularios (Documentación, fotos de noticias)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# Configuracion de mercado pago
+MP_ACCESS_TOKEN = os.getenv("MP_ACCESS_TOKEN", "")
+MP_CUOTA_MONTO = int(os.getenv("MP_CUOTA_MONTO", "15000"))
+
+# Configuracion de login y logout para afiliados
+LOGIN_URL = "login_afiliado"
+LOGIN_REDIRECT_URL = "panel_afiliado"
+LOGOUT_REDIRECT_URL = "login_afiliado"

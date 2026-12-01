@@ -1,0 +1,19 @@
+# Entorno virtual
+venv_ceped/
+env/
+venv/
+.env
+
+# Archivos compilados de Python
+__pycache__/
+*.pyc
+
+# Base de datos local (opcional, si no quieres subir tus registros locales)
+db.sqlite3
+
+# Archivos subidos por usuarios / Media local
+media/
+
+# Configuraciones del editor
+.vscode/
+.idea/
