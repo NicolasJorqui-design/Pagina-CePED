@@ -84,3 +84,23 @@ def pagar_cuota(request):
         messages.error(request, "No se pudo iniciar el pago con Mercado Pago. Verificá tus credenciales.")
 
     return render(request, "pagos/pagar_cuota.html", contexto)
+
+def resultado_pago(request):
+    pago_id = request.GET.get("pago_id")
+    resultado = request.GET.get("resultado", "")
+    mp_status = request.GET.get("status", "")
+    payment_id = request.GET.get("payment_id", "")
+
+    pago = get_object_or_404(PagoCuota, pk=pago_id)
+    if payment_id:
+        pago.mp_payment_id = payment_id
+
+    if mp_status == "approved" or resultado == "exito":
+        pago.estado = "aprobado"
+    elif mp_status == "pending" or resultado == "pendiente":
+        pago.estado = "pendiente"
+    else:
+        pago.estado = "rechazado"
+
+    pago.save()
+    return render(request, "pagos/resultado_pago.html", {"pago": pago})
