@@ -1,0 +1,28 @@
+Estado del proyecto CePED sobre la plantilla de Práctica Profesional II
+
+La plantilla del docente se usó como base: se conservaron cuentas (registro con aprobación,
+ingreso, roles), configuración Docker/PostgreSQL, componentes de formulario y paginación.
+El catálogo de ejemplo se reemplazó por los módulos propios del proyecto.
+
+Módulos propios
+- sitio: Inicio, Quiénes somos, Servicios y beneficios, Preguntas frecuentes y contacto.
+- novedades: noticias y eventos (público y gestión interna).
+- afiliacion: solicitud de afiliación y consultas, con aviso por correo y gestión interna.
+- inicio: panel interno, comprobación de salud y comando cargar_demo.
+
+Historias de Usuario implementadas: HU01 a HU06 del Product Backlog.
+
+Decisiones
+- Las imágenes subidas se dejaron fuera: la plantilla no maneja archivos subidos y agregarlos
+  exige almacenamiento persistente. Puede ser una ampliación futura.
+- Servicios y preguntas frecuentes se editan desde /admin/ (solo administrador).
+- Noticias y eventos los gestiona cualquier cuenta aprobada; solo el administrador elimina.
+- La afiliación se resuelve fuera del sitio (la Comisión Directiva); el sitio recibe y ordena
+  las solicitudes.
+- El correo se envía por el servidor configurado en settings; en desarrollo se imprime en el registro.
+
+Comprobado: 64 pruebas (con PostgreSQL 16 y con SQLite), migraciones sin cambios pendientes, collectstatic del build de Docker y revisión visual en escritorio y celular.
+No comprobado: el arranque de los contenedores con docker compose (el entorno de prueba no tiene Docker).
+
+Pendiente de confirmar con CePED: dirección de la sede, teléfono, correo institucional real,
+montos de matrícula y cuota (hoy solo se informa que los fija la Asamblea) y fechas del Congreso.

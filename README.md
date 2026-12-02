@@ -1,127 +1,114 @@
-# CePED - Asociación Civil de Centros Privados de Educación a Distancia de Salta
+# Sitio web institucional de CePED
 
-Bienvenido al repositorio oficial del sitio web institucional de CePED (Salta, Argentina). Este proyecto está desarrollado utilizando Django y Bootstrap 5, implementando una identidad visual propia en tonos blanco y dorado.
+Sitio web de la **Asociación Civil Centros Privados de Educación a Distancia (CePED)** de Salta.
+Proyecto del grupo **Sysmasters** para Práctica Profesional II (ISDEM N.º 8207), construido sobre
+la plantilla que entregó el docente (Django, PostgreSQL y Docker).
 
-# 📋 Requisitos Previos
+## Qué hace el sistema
 
-Antes de comenzar, asegúrate de tener instalado en tu sistema:
+**Sitio público (sin iniciar sesión)**
 
-Python 3.10+: Descargar Python
+| Historia de Usuario | Dirección | Qué muestra |
+|---|---|---|
+| HU01 Inicio | `/` | Misión, visión, objetivos, accesos rápidos y últimas novedades |
+| HU02 Quiénes somos | `/quienes-somos/` | Historia, fines del Estatuto y estructura (Asamblea, Comisión Directiva, Revisora de Cuentas, Junta Electoral) |
+| HU03 Servicios y beneficios | `/servicios/` | Servicios y beneficios para asociados |
+| HU04 Noticias y eventos | `/novedades/` | Listado con filtro por tipo, paginación y detalle con la fecha del evento |
+| HU05 Afiliación | `/afiliacion/` | Requisitos, proceso y formulario de solicitud con validaciones |
+| HU06 Preguntas y contacto | `/contacto/` | Preguntas frecuentes desplegables, datos de contacto, mapa y formulario de consultas |
 
-Git (opcional, para gestión de versiones)
+**Gestión interna (con cuenta aprobada)**
 
-Visual Studio Code (recomendado como editor de código)
+- `/panel/`: resumen de lo pendiente.
+- `/novedades/gestion/`: alta, edición y ocultamiento de noticias y eventos (solo el administrador elimina).
+- `/afiliacion/recibidas/`: solicitudes y consultas recibidas, con filtros y marca de «atendida».
+- `/cuentas/solicitudes/` y `/admin/`: solo administrador (aprobación de cuentas, servicios y preguntas frecuentes).
 
-# 🛠️ Estructura del Proyecto
+Cada solicitud o consulta se guarda en la base de datos **y** se avisa por correo al correo institucional.
 
-El proyecto está organizado en las siguientes aplicaciones Django:
+## Cómo instalarlo y ejecutarlo
 
-projecto_ceped/
-├── core/                   # App principal (Inicio, Quiénes Somos, Preguntas Frecuentes, Base HTML y CSS)
-│   ├── static/css/estilo.css
-│   └── templates/core/
-├── novedades/              # App para gestión de Noticias y Eventos
-│   └── templates/novedades/
-├── afiliacion/             # App para solicitudes de adhesión e instituciones
-│   └── templates/afiliacion/
-├── projecto_ceped/         # Configuración global del proyecto (settings.py, urls.py)
-├── static/                 # Carpeta para recolectar estáticos globales
-├── manage.py               # Comando principal de Django
-└── README.md
+Requisitos: Docker Desktop (Windows) o Docker Engine (Ubuntu). Las guías paso a paso están en `docs/`
+(`01_WINDOWS.txt`, `02_UBUNTU.txt`). Resumen:
 
+```
+python scripts/configurar.py          # crea .env con claves propias (no se sube a Git)
+docker compose up --build -d          # levanta el sitio y PostgreSQL
+docker compose exec web python manage.py createsuperuser
+```
 
-# 🚀 Guía de Instalación y Puesta en Marcha
+Abrí http://localhost:8000. Para cargar noticias y eventos de ejemplo (reemplazá `admin` por tu usuario):
 
-Sigue estos pasos detallados para configurar y ejecutar la aplicación en tu entorno local:
+```
+docker compose exec web python manage.py cargar_demo --usuario admin
+```
 
-1. Clonar o Descomprimir el Proyecto
+Las migraciones se aplican al iniciar y cargan los servicios y las preguntas frecuentes iniciales.
 
-Abre la terminal o línea de comandos y navega hasta la carpeta del proyecto:
+### Ejecutarlo sin Docker (solo para desarrollar en tu computadora)
 
-cd projecto_ceped
+Usa SQLite y no necesita PostgreSQL. No es la configuración de entrega. En Windows (PowerShell), desde la carpeta del proyecto:
 
-
-2. Crear el Entorno Virtual
-
-Un entorno virtual permite aislar las dependencias del proyecto. Ejecuta:
-
-En Windows:
-
-python -m venv venv_ceped
-
-
-En macOS / Linux:
-
-python3 -m venv venv_ceped
-
-
-3. Activar el Entorno Virtual
-
-En Windows (PowerShell):
-
-.\venv_ceped\Scripts\activate
-
-
-En Windows (Command Prompt - CMD):
-
-venv_ceped\Scripts\activate.bat
-
-
-En macOS / Linux:
-
-source venv_ceped/bin/activate
-
-
-(Sabrás que está activo porque aparecerá (venv_ceped) al inicio de tu terminal).
-
-4. Instalar Dependencias
-
-Instala los paquetes necesarios registrados para el proyecto (Django y Pillow para el procesamiento de imágenes):
-
-python -m pip install --upgrade pip
-python -m pip install django Pillow
-
-
-5. Aplicar Migraciones
-
-Prepara la base de datos local SQLite creando las tablas necesarias:
-
-python manage.py makemigrations
+```
+py -m venv venv_ceped
+.\venv_ceped\Scripts\Activate.ps1
+python -m pip install -r requirements-local.txt
+$env:DJANGO_SETTINGS_MODULE = "config.settings_local"
 python manage.py migrate
-
-
-6. Crear un Superusuario (Opcional - Panel de Administración)
-
-Para poder cargar noticias, revisar afiliaciones e interactuar desde el panel administrativo de Django:
-
 python manage.py createsuperuser
-
-
-(Sigue las instrucciones en pantalla para ingresar usuario, correo y contraseña).
-
-7. Ejecutar el Servidor de Desarrollo
-
-Inicia el servidor local de Django:
-
+python manage.py cargar_demo --usuario TU_USUARIO
 python manage.py runserver
+```
 
+Abrí http://127.0.0.1:8000. En Linux o Mac, activá el entorno con `source venv_ceped/bin/activate` y definí la variable con
+`export DJANGO_SETTINGS_MODULE=config.settings_local`. La variable solo vale para esa terminal: si abrís otra, volvé a definirla.
+Los datos quedan en `db_local.sqlite3` (se puede borrar para empezar de cero).
 
-Abre tu navegador e ingresa a: http://127.0.0.1:8000/
+### Variables de `.env` propias del sitio
 
-# 🎨 Características e Identidad Visual
+| Variable | Para qué sirve |
+|---|---|
+| `CONTACT_EMAIL` | Correo institucional: se muestra en el sitio y recibe los avisos |
+| `DEFAULT_FROM_EMAIL` | Remitente de los avisos |
+| `SITE_DIRECCION` y `SITE_TELEFONO` | Datos de contacto que se muestran (el teléfono se oculta si está vacío) |
 
-Paleta de Colores: Blanco institucional, Azul marino y Acentos en Dorado (#C5A059).
+En desarrollo el correo se imprime en el registro (`docker compose logs web`); para enviarlo de verdad
+hay que configurar un servidor de correo (ver `config/settings.py`).
 
-Framework CSS: Bootstrap 5 + Iconos de Bootstrap (bootstrap-icons).
+## Cómo ejecutar las pruebas
 
-Seguridad Integrada: Protección contra ataques CSRF en todos los formularios mediante la etiqueta {% csrf_token %}.
+```
+docker compose exec web python manage.py test
+```
 
-Formularios Dinámicos: Gestión de afiliaciones y listados dinámicos de noticias.
+Son 64 pruebas: las 26 de la plantilla (cuentas) y las de sitio, novedades, afiliación y panel.
 
-# 👥 Colaboración y Repositorio
+## Estructura del proyecto
 
-Al compartir el proyecto en equipo o subir cambios al repositorio:
+```
+config/        configuración y rutas
+cuentas/       registro con aprobación, ingreso y roles (de la plantilla, sin cambios)
+sitio/         páginas institucionales: inicio, quiénes somos, servicios, preguntas y contacto
+novedades/     noticias y eventos: sitio público y gestión interna
+afiliacion/    solicitudes de afiliación y consultas: formulario público y gestión interna
+inicio/        panel interno, comprobación de salud, piezas compartidas y datos de ejemplo
+templates/     pantallas (base, componentes reutilizables y una carpeta por app)
+static/        estilos con la identidad de CePED y el logo
+docs/          guías de la plantilla y documentación técnica del proyecto
+```
 
-NO incluir la carpeta venv_ceped/ ni las carpetas __pycache__/.
+## Tecnologías
 
-Asegurarse de que cada colaborador cree su propio entorno virtual localmente siguiendo los pasos descritos en este documento.
+Python 3.12, Django 5.2, PostgreSQL, Gunicorn, WhiteNoise, django-axes (bloqueo por intentos fallidos),
+Docker Compose. HTML y CSS propios, sin dependencias externas de interfaz. El mapa usa OpenStreetMap.
+
+## Integrantes y roles Scrum
+
+Díaz, Emanuel · Escobar, Maricel (Product Owner) · Jasinto, Jonathan Alejandro · Jorqui, Nicolás (Scrum Master) ·
+Martínez, Alejandro Natanael · Planisig, José Luis.
+
+## Alcance y límites
+
+- El sitio se entrega en modo local/demo; la publicación (dominio y hosting) queda fuera de la práctica.
+- No incluye pasarela de pago, campus virtual ni área privada para socios.
+- Los datos de ejemplo están marcados como «Ejemplo» y no deben usarse con datos reales.

@@ -1,9 +1,11 @@
 from django.urls import path
 from . import views
 
+app_name = "afiliacion"
 urlpatterns = [
-    path('solicitar/', views.solicitar_afiliacion, name='solicitar_afiliacion'),
-    path("login/", views.login_afiliado, name="login_afiliado"),
-    path("logout/", views.logout_afiliado, name="logout_afiliado"),
-    path("panel/", views.panel_afiliado, name="panel_afiliado"),
+    path("", views.SolicitudCreateView.as_view(), name="solicitar"),
+    path("consulta/", views.ConsultaCreateView.as_view(), name="consulta"),
+    path("recibidas/", views.SolicitudListView.as_view(), name="lista"),
+    path("recibidas/<int:pk>/", views.SolicitudDetailView.as_view(), name="detalle"),
+    path("recibidas/<int:pk>/estado/", views.cambiar_estado, name="estado"),
 ]

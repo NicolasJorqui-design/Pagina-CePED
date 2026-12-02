@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Enviar consulta{% endblock %}
+{% block content %}
+<div class="form-contenedor">
+<a class="volver" href="{% url 'sitio:contacto' %}">← Volver a preguntas y contacto</a>
+<p class="antetitulo">Contacto</p>
+<h1>Enviá tu consulta</h1>
+<p>Revisá los datos marcados y volvé a enviar.</p>
+<form method="post" class="panel">{% csrf_token %}{% include 'componentes/formulario.html' %}
+<div class="acciones"><button type="submit">Enviar consulta</button><a href="{% url 'sitio:contacto' %}">Cancelar</a></div>
+</form>
+</div>
+{% endblock %}

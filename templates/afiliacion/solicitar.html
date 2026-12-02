@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Afiliación{% endblock %}
+{% block content %}
+<p class="antetitulo">Sumá tu institución</p>
+<div class="encabezado"><div><h1>Afiliación a CePED</h1><p>Conocé los requisitos y enviá tu solicitud para asociarte.</p></div></div>
+
+<div class="dos-columnas">
+<section class="panel texto" aria-labelledby="requisitos">
+<h2 id="requisitos">Requisitos</h2>
+<ul>
+<li>Contar con reconocimiento oficial para funcionar como institución educativa.</li>
+<li>Tener un objeto compatible con el de la asociación.</li>
+<li>Presentar el aval de dos socios activos.</li>
+<li>Suscribir el estatuto de la asociación.</li>
+<li>Abonar la matrícula de ingreso y la cuota social.</li>
+</ul>
+<p><strong>Documentación legal:</strong> acta de constitución y autorización oficial para operar como institución educativa.</p>
+</section>
+<section class="panel texto" aria-labelledby="proceso">
+<h2 id="proceso">Cómo es el proceso</h2>
+<ol class="pasos">
+<li>Completás el formulario de esta página.</li>
+<li>La Secretaría verifica los requisitos y elabora un informe de admisibilidad.</li>
+<li>La Comisión Directiva resuelve la incorporación.</li>
+<li>Te notificamos la resolución. El trámite lleva alrededor de 30 días.</li>
+</ol>
+<p>Enviar la solicitud no implica una aceptación automática: la resuelve la Comisión Directiva.</p>
+</section>
+</div>
+
+<section class="seccion" aria-labelledby="formulario">
+<div class="encabezado"><h2 id="formulario">Solicitud de afiliación</h2></div>
+<form method="post" class="panel">{% csrf_token %}
+{% include 'componentes/formulario.html' %}
+<div class="acciones"><button type="submit">Enviar solicitud</button></div>
+</form>
+</section>
+{% endblock %}

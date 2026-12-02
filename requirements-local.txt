@@ -1,0 +1,5 @@
+# Solo para correr el sitio sin Docker en tu computadora (SQLite).
+# Las versiones exactas de la entrega están en requirements.txt.
+Django>=5.2,<7
+django-axes>=8.3
+whitenoise>=6.12

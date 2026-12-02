@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Noticias y eventos{% endblock %}
+{% block content %}
+<p class="antetitulo">Actividad de la asociación</p>
+<div class="encabezado"><div><h1>Noticias y eventos</h1><p>Congresos, webinars, talleres y novedades del sector de la educación a distancia.</p></div></div>
+<nav class="filtros" aria-label="Filtrar por tipo">
+<a href="{% url 'novedades:lista' %}"{% if not tipo_actual %} aria-current="true"{% endif %}>Todas</a>
+{% for valor, nombre in tipos %}
+<a href="?tipo={{ valor }}"{% if tipo_actual == valor %} aria-current="true"{% endif %}>{{ nombre }}s</a>
+{% endfor %}
+</nav>
+{% if novedades %}
+<div class="rejilla">
+{% for n in novedades %}{% include 'novedades/tarjeta.html' with n=n %}{% endfor %}
+</div>
+{% include 'componentes/paginacion.html' %}
+{% else %}
+<div class="vacio">
+<h2>{% if tipo_actual %}No hay publicaciones de este tipo{% else %}Todavía no hay publicaciones{% endif %}</h2>
+<p>Volvé más tarde para ver las novedades.</p>
+{% if tipo_actual %}<a href="{% url 'novedades:lista' %}">Ver todas</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

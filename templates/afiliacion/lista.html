@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block title %}Solicitudes recibidas{% endblock %}
+{% block content %}
+<p class="antetitulo">Gestión interna</p>
+<div class="encabezado"><div><h1>Solicitudes y consultas recibidas</h1><p>Lo que llega desde el formulario de afiliación y el de contacto.</p></div></div>
+<form method="get" class="herramientas">
+<div class="campo-fila">
+<label for="estado">Estado</label>
+<select id="estado" name="estado">
+<option value="">Todas</option>
+<option value="pendientes"{% if estado_actual == 'pendientes' %} selected{% endif %}>Pendientes</option>
+<option value="atendidas"{% if estado_actual == 'atendidas' %} selected{% endif %}>Atendidas</option>
+</select>
+</div>
+<div class="campo-fila">
+<label for="motivo">Motivo</label>
+<select id="motivo" name="motivo">
+<option value="">Todos</option>
+{% for valor, nombre in motivos %}<option value="{{ valor }}"{% if motivo_actual == valor %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+</select>
+</div>
+<button type="submit">Filtrar</button>
+</form>
+{% if solicitudes %}
+<div class="tabla-scroll" tabindex="0" role="region" aria-label="Solicitudes">
+<table>
+<caption>{{ paginator.count }} resultado{{ paginator.count|pluralize }}</caption>
+<thead><tr><th scope="col">Institución</th><th scope="col">Motivo</th><th scope="col">Recibida</th><th scope="col">Estado</th><th scope="col">Acción</th></tr></thead>
+<tbody>
+{% for s in solicitudes %}
+<tr>
+<td><strong>{{ s.institucion }}</strong>{% if s.localidad %}<small>{{ s.localidad }}{% if s.provincia %}, {{ s.provincia }}{% endif %}</small>{% endif %}</td>
+<td>{{ s.get_motivo_display }}</td>
+<td>{{ s.fecha_solicitud|date:"d/m/Y H:i" }}</td>
+<td>{% if s.atendida %}Atendida{% else %}Pendiente{% endif %}</td>
+<td><a href="{% url 'afiliacion:detalle' s.pk %}" aria-label="Ver {{ s.institucion }}">Ver</a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% include 'componentes/paginacion.html' %}
+{% else %}
+<div class="vacio"><h2>No hay solicitudes con esos filtros</h2><p>Cuando llegue una solicitud o consulta, la vas a ver acá.</p></div>
+{% endif %}
+{% endblock %}

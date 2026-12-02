@@ -1,48 +1,86 @@
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
-from .forms import SolicitudAfiliacionForm
-from .models import PerfilAfiliado
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse_lazy
+from django.views.decorators.http import require_POST
+from django.views.generic import CreateView, DetailView, ListView
 
-def solicitar_afiliacion(request):
-    if request.method == 'POST':
-        form = SolicitudAfiliacionForm(request.POST)
-        if form.is_valid():
-            form.save()
-            messages.success(request, '¡Tu solicitud ha sido enviada con éxito! La comisión analizará tus datos.')
-            return redirect('inicio')
-    else:
-        form = SolicitudAfiliacionForm()
+from inicio.mixins import ConservarFiltrosMixin
+from .forms import ConsultaForm, SolicitudForm
+from .models import SolicitudAfiliacion
+from .services import enviar_aviso
 
-    # Asegúrate de que la ruta aquí sea 'afiliacion/solicitar.html'
-    return render(request, 'afiliacion/solicitar.html', {'form': form})
 
-def login_afiliado(request):
-    if request.user.is_authenticated:
-        return redirect("panel_afiliado")
+class SolicitudCreateView(CreateView):
+    """Formulario público: guarda la solicitud, avisa por correo y muestra un mensaje de éxito."""
 
-    if request.method == "POST":
-        identificador = request.POST.get("usuario", "").strip()
-        password = request.POST.get("password", "")
+    model = SolicitudAfiliacion
+    form_class = SolicitudForm
+    template_name = "afiliacion/solicitar.html"
+    success_url = reverse_lazy("afiliacion:solicitar")
+    mensaje_exito = "Recibimos tu solicitud. La Secretaría se va a comunicar con vos al correo informado."
 
-        user = authenticate(request, username=identificador, password=password)
-        if user is not None:
-            login(request, user)
-            messages.success(request, "Sesión iniciada correctamente.")
-            next_url = request.GET.get("next") or "panel_afiliado"
-            return redirect(next_url)
+    def form_valid(self, form):
+        with transaction.atomic():
+            response = super().form_valid(form)
+        enviar_aviso(self.object)
+        messages.success(self.request, self.mensaje_exito)
+        return response
 
-        messages.error(request, "Usuario o contraseña incorrectos.")
 
-    return render(request, "afiliacion/login_afiliado.html")
+class ConsultaCreateView(SolicitudCreateView):
+    """Recibe el formulario de consultas de la página de contacto."""
 
-def logout_afiliado(request):
-    logout(request)
-    messages.info(request, "Cerraste sesión.")
-    return redirect("login_afiliado")
+    form_class = ConsultaForm
+    template_name = "afiliacion/consulta.html"
+    success_url = reverse_lazy("sitio:contacto")
+    mensaje_exito = "Recibimos tu consulta. Te vamos a responder al correo informado."
 
-@login_required(login_url="login_afiliado")
-def panel_afiliado(request):
-    perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
-    return render(request, "afiliacion/panel_afiliado.html", {"perfil": perfil})
+
+class SolicitudListView(LoginRequiredMixin, ConservarFiltrosMixin, ListView):
+    """Listado interno de lo recibido, con filtros por estado y por motivo."""
+
+    model = SolicitudAfiliacion
+    template_name = "afiliacion/lista.html"
+    context_object_name = "solicitudes"
+    paginate_by = 15
+
+    def get_queryset(self):
+        consulta = SolicitudAfiliacion.objects.select_related("atendida_por")
+        estado = self.request.GET.get("estado", "")
+        if estado == "pendientes":
+            consulta = consulta.filter(atendida=False)
+        elif estado == "atendidas":
+            consulta = consulta.filter(atendida=True)
+        motivo = self.request.GET.get("motivo", "")
+        if motivo in SolicitudAfiliacion.Motivo.values:
+            consulta = consulta.filter(motivo=motivo)
+        return consulta
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["estado_actual"] = self.request.GET.get("estado", "")
+        contexto["motivo_actual"] = self.request.GET.get("motivo", "")
+        contexto["motivos"] = SolicitudAfiliacion.Motivo.choices
+        return contexto
+
+
+class SolicitudDetailView(LoginRequiredMixin, DetailView):
+    model = SolicitudAfiliacion
+    template_name = "afiliacion/detalle.html"
+
+
+@login_required
+@require_POST
+def cambiar_estado(request, pk):
+    solicitud = get_object_or_404(SolicitudAfiliacion, pk=pk)
+    with transaction.atomic():
+        if request.POST.get("accion") == "reabrir":
+            solicitud.reabrir()
+            messages.success(request, "La solicitud volvió a pendientes.")
+        else:
+            solicitud.marcar_atendida(request.user)
+            messages.success(request, "La solicitud quedó marcada como atendida.")
+    return redirect("afiliacion:detalle", pk=pk)

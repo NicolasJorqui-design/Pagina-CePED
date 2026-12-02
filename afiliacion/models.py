@@ -1,47 +1,62 @@
 from django.conf import settings
+from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
+
 
 class SolicitudAfiliacion(models.Model):
-    MOTIVOS_CHOICES = [
-        ('ASOCIAR', 'Quiero asociar a mi institución'),
-        ('CONSULTA', 'Consulta general'),
-    ]
+    """Solicitud de afiliación o consulta recibida desde el sitio (HU05 y HU06)."""
 
-    institucion = models.CharField(max_length=200, verbose_name="Institución")
-    entidad_propietaria = models.CharField(max_length=200, verbose_name="Entidad Propietaria", blank=True, null=True)
-    provincia = models.CharField(max_length=100, verbose_name="Provincia", default="Salta")
-    localidad = models.CharField(max_length=100, verbose_name="Localidad")
-    email = models.EmailField(verbose_name="Correo Electrónico")
-    telefono = models.CharField(max_length=50, verbose_name="Teléfono")
-    responsable_contacto = models.CharField(max_length=200, verbose_name="Responsable de contacto y cargo")
-    motivo = models.CharField(max_length=20, choices=MOTIVOS_CHOICES, default='ASOCIAR', verbose_name="Motivo de la consulta")
-    mensaje = models.TextField(verbose_name="Consulta / Mensaje", blank=True, null=True)
-    fecha_solicitud = models.DateTimeField(auto_now_add=True, verbose_name="Fecha de Envío")
-    procesado = models.BooleanField(default=False, verbose_name="Atendido / Procesado")
+    class Motivo(models.TextChoices):
+        ASOCIAR = "asociar", "Quiero asociar a mi institución"
+        CONSULTA = "consulta", "Consulta general"
+
+    institucion = models.CharField("institución", max_length=150)
+    entidad_propietaria = models.CharField("entidad propietaria", max_length=150, blank=True)
+    provincia = models.CharField(max_length=60, blank=True)
+    localidad = models.CharField(max_length=80, blank=True)
+    email = models.EmailField("correo electrónico")
+    telefono = models.CharField(
+        "teléfono",
+        max_length=30,
+        blank=True,
+        validators=[
+            RegexValidator(
+                r"^[0-9+()\-\s]{6,30}$",
+                "Ingresá un teléfono válido: solo números, espacios y los signos + - ( ).",
+            )
+        ],
+    )
+    responsable_contacto = models.CharField("responsable de contacto y cargo", max_length=150)
+    motivo = models.CharField(max_length=10, choices=Motivo.choices, default=Motivo.ASOCIAR)
+    mensaje = models.TextField(blank=True, max_length=2000)
+    fecha_solicitud = models.DateTimeField(auto_now_add=True)
+    atendida = models.BooleanField(default=False)
+    atendida_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="solicitudes_atendidas",
+    )
+    fecha_atencion = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        verbose_name = "Solicitud de Afiliación"
-        verbose_name_plural = "Solicitudes de Afiliación"
-        ordering = ['-fecha_solicitud']
+        ordering = ["-fecha_solicitud", "-pk"]
+        verbose_name = "solicitud o consulta"
+        verbose_name_plural = "solicitudes y consultas"
 
     def __str__(self):
-        return f"{self.institucion} - {self.responsable_contacto}"
+        return f"{self.institucion} ({self.get_motivo_display()})"
 
-class PerfilAfiliado(models.Model):
-    ESTADOS = [
-        ("activo", "Activo"),
-        ("pendiente", "Pendiente de validación"),
-        ("suspendido", "Suspendido"),
-    ]
+    def marcar_atendida(self, usuario):
+        self.atendida = True
+        self.atendida_por = usuario
+        self.fecha_atencion = timezone.now()
+        self.save(update_fields=["atendida", "atendida_por", "fecha_atencion"])
 
-    usuario = models.OneToOneField(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="perfil_afiliado",
-    )
-    institucion = models.CharField(max_length=150)
-    cuit = models.CharField(max_length=20, blank=True)
-    estado = models.CharField(max_length=20, choices=ESTADOS, default="activo")
-
-    def __str__(self):
-        return f"{self.institucion} ({self.usuario.username})"
+    def reabrir(self):
+        self.atendida = False
+        self.atendida_por = None
+        self.fecha_atencion = None
+        self.save(update_fields=["atendida", "atendida_por", "fecha_atencion"])

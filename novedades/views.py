@@ -1,89 +1,79 @@
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import user_passes_test
-from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+
+from inicio.mixins import ConservarFiltrosMixin, GuardadoSeguroMixin, SoloAdministradorMixin
 from .forms import NoticiaForm
 from .models import Noticia
 
-def lista_noticias(request):
-    noticias = Noticia.objects.all()
-    return render(request, 'novedades/lista_noticias.html', {'noticias': noticias})
 
-def detalle_noticia(request, pk):
-    noticia = get_object_or_404(Noticia, pk=pk)
-    return render(request, 'novedades/detalle_noticia.html', {'noticia': noticia})
+class NovedadesListView(ConservarFiltrosMixin, ListView):
+    """Listado público, de la más nueva a la más antigua, con filtro por tipo."""
 
-def es_administrador(user):
-    return user.is_authenticated and user.is_staff
+    template_name = "novedades/lista.html"
+    context_object_name = "novedades"
+    paginate_by = 9
 
-def login_admin(request):
-    if es_administrador(request.user):
-        return redirect("panel_novedades")
+    def tipo_elegido(self):
+        tipo = self.request.GET.get("tipo", "")
+        return tipo if tipo in Noticia.Tipo.values else ""
 
-    if request.method == "POST":
-        usuario = request.POST.get("usuario", "").strip()
-        password = request.POST.get("password", "")
-        user = authenticate(request, username=usuario, password=password)
+    def get_queryset(self):
+        consulta = Noticia.objects.filter(publicada=True)
+        tipo = self.tipo_elegido()
+        return consulta.filter(tipo=tipo) if tipo else consulta
 
-        if user is not None and user.is_staff:
-            login(request, user)
-            messages.success(request, "Bienvenido al panel de administración de CePED.")
-            return redirect("panel_novedades")
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["tipo_actual"] = self.tipo_elegido()
+        contexto["tipos"] = Noticia.Tipo.choices
+        return contexto
 
-        messages.error(request, "Credenciales inválidas o usuario sin permisos de administrador.")
 
-    return render(request, "novedades/login_admin.html")
+class NovedadDetailView(DetailView):
+    template_name = "novedades/detalle.html"
 
-def logout_admin(request):
-    logout(request)
-    messages.info(request, "Sesión administrativa cerrada.")
-    return redirect("login_admin")
+    def get_queryset(self):
+        return Noticia.objects.filter(publicada=True)
 
-@user_passes_test(es_administrador, login_url="login_admin")
-def panel_novedades(request):
-    publicaciones = Noticia.objects.all()
-    return render(request, "novedades/panel_novedades.html", {"publicaciones": publicaciones})
 
-@user_passes_test(es_administrador, login_url="login_admin")
-def crear_publicacion(request):
-    if request.method == "POST":
-        form = NoticiaForm(request.POST, request.FILES)
-        if form.is_valid():
-            form.save()
-            messages.success(request, "Publicación creada correctamente.")
-            return redirect("panel_novedades")
-    else:
-        form = NoticiaForm()
+class GestionListView(LoginRequiredMixin, ConservarFiltrosMixin, ListView):
+    """Listado interno: incluye las no publicadas."""
 
-    return render(
-        request,
-        "novedades/form_publicacion.html",
-        {"form": form, "accion": "Nueva Noticia o Evento"},
-    )
+    model = Noticia
+    template_name = "novedades/gestion_lista.html"
+    paginate_by = 15
 
-@user_passes_test(es_administrador, login_url="login_admin")
-def editar_publicacion(request, pk):
-    publicacion = get_object_or_404(Noticia, pk=pk)
 
-    if request.method == "POST":
-        form = NoticiaForm(request.POST, request.FILES, instance=publicacion)
-        if form.is_valid():
-            form.save()
-            messages.success(request, "Publicación actualizada.")
-            return redirect("panel_novedades")
-    else:
-        form = NoticiaForm(instance=publicacion)
+class NoticiaCreateView(LoginRequiredMixin, GuardadoSeguroMixin, CreateView):
+    model = Noticia
+    form_class = NoticiaForm
+    template_name = "novedades/formulario.html"
+    success_url = reverse_lazy("novedades:gestion")
 
-    return render(
-        request,
-        "novedades/form_publicacion.html",
-        {"form": form, "accion": "Editar Publicación"},
-    )
+    def form_valid(self, form):
+        form.instance.creado_por = self.request.user
+        form.instance.actualizado_por = self.request.user
+        return super().form_valid(form)
 
-@user_passes_test(es_administrador, login_url="login_admin")
-def eliminar_publicacion(request, pk):
-    publicacion = get_object_or_404(Noticia, pk=pk)
-    if request.method == "POST":
-        publicacion.delete()
-        messages.success(request, "Publicación eliminada.")
-    return redirect("panel_novedades")
+
+class NoticiaUpdateView(LoginRequiredMixin, GuardadoSeguroMixin, UpdateView):
+    model = Noticia
+    form_class = NoticiaForm
+    template_name = "novedades/formulario.html"
+    success_url = reverse_lazy("novedades:gestion")
+
+    def form_valid(self, form):
+        form.instance.actualizado_por = self.request.user
+        return super().form_valid(form)
+
+
+class NoticiaDeleteView(SoloAdministradorMixin, DeleteView):
+    model = Noticia
+    template_name = "novedades/confirmar_baja.html"
+    success_url = reverse_lazy("novedades:gestion")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Publicación eliminada.")
+        return super().form_valid(form)

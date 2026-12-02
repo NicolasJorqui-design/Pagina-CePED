@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}{{ object.titulo }}{% endblock %}
+{% block description %}{{ object.resumen }}{% endblock %}
+{% block content %}
+<article class="form-contenedor texto-largo">
+<a class="volver" href="{% url 'novedades:lista' %}">← Volver a noticias y eventos</a>
+<p class="meta"><span class="etiqueta {{ object.tipo }}">{{ object.get_tipo_display }}</span> Publicado el <time datetime="{{ object.fecha_publicacion|date:'Y-m-d' }}">{{ object.fecha_publicacion|date:"d/m/Y" }}</time></p>
+<h1>{{ object.titulo }}</h1>
+{% if object.fecha_evento %}<p class="destacado-fecha">Fecha del evento: <strong>{{ object.fecha_evento|date:"d/m/Y" }}</strong></p>{% endif %}
+<p class="resumen-nota">{{ object.resumen }}</p>
+{{ object.contenido|linebreaks }}
+</article>
+{% endblock %}

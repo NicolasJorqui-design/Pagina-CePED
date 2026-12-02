@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}{{ object.institucion }}{% endblock %}
+{% block content %}
+<div class="form-contenedor">
+<a class="volver" href="{% url 'afiliacion:lista' %}">← Volver a las solicitudes</a>
+<p class="antetitulo">{{ object.get_motivo_display }}</p>
+<h1>{{ object.institucion }}</h1>
+<section class="panel datos-contacto">
+<dl>
+<dt>Entidad propietaria</dt><dd>{{ object.entidad_propietaria|default:"(no informada)" }}</dd>
+<dt>Ubicación</dt><dd>{% if object.localidad or object.provincia %}{{ object.localidad }}{% if object.localidad and object.provincia %}, {% endif %}{{ object.provincia }}{% else %}(no informada){% endif %}</dd>
+<dt>Responsable</dt><dd>{{ object.responsable_contacto }}</dd>
+<dt>Correo</dt><dd><a href="mailto:{{ object.email }}">{{ object.email }}</a></dd>
+<dt>Teléfono</dt><dd>{{ object.telefono|default:"(no informado)" }}</dd>
+<dt>Recibida</dt><dd>{{ object.fecha_solicitud|date:"d/m/Y H:i" }}</dd>
+<dt>Mensaje</dt><dd>{{ object.mensaje|default:"(sin mensaje)"|linebreaksbr }}</dd>
+<dt>Estado</dt>
+<dd>{% if object.atendida %}Atendida por {{ object.atendida_por.get_full_name|default:object.atendida_por.username }} el {{ object.fecha_atencion|date:"d/m/Y H:i" }}{% else %}Pendiente{% endif %}</dd>
+</dl>
+<form method="post" action="{% url 'afiliacion:estado' object.pk %}" class="acciones">{% csrf_token %}
+{% if object.atendida %}
+<input type="hidden" name="accion" value="reabrir"><button class="secundario" type="submit">Volver a pendientes</button>
+{% else %}
+<input type="hidden" name="accion" value="atender"><button type="submit">Marcar como atendida</button>
+{% endif %}
+</form>
+</section>
+</div>
+{% endblock %}

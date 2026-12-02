@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Preguntas frecuentes y contacto{% endblock %}
+{% block content %}
+<p class="antetitulo">Estamos para ayudarte</p>
+<div class="encabezado"><div><h1>Preguntas frecuentes y contacto</h1><p>Resolvé tus dudas o escribinos directamente.</p></div></div>
+
+<section class="seccion" aria-labelledby="faq">
+<div class="encabezado"><h2 id="faq">Preguntas frecuentes</h2></div>
+{% if preguntas %}
+<div class="faq">
+{% for p in preguntas %}
+<details>
+<summary>{{ p.pregunta }}</summary>
+<p>{{ p.respuesta }}</p>
+</details>
+{% endfor %}
+</div>
+{% else %}
+<div class="vacio"><h2>Todavía no hay preguntas cargadas</h2><p>Si tenés una duda, escribinos con el formulario.</p></div>
+{% endif %}
+</section>
+
+<section class="seccion" aria-labelledby="datos">
+<div class="encabezado"><h2 id="datos">Datos de contacto</h2></div>
+<div class="contacto-grid">
+<div class="panel datos-contacto">
+<dl>
+<dt>Correo institucional</dt><dd><a href="mailto:{{ contacto_email }}">{{ contacto_email }}</a></dd>
+<dt>Ubicación</dt><dd>{{ contacto_direccion }}</dd>
+{% if contacto_telefono %}<dt>Teléfono</dt><dd>{{ contacto_telefono }}</dd>{% endif %}
+</dl>
+<p><a href="https://www.openstreetmap.org/?mlat=-24.7821&amp;mlon=-65.4232#map=14/-24.7821/-65.4232" rel="noopener">Ver el mapa en una pestaña nueva →</a></p>
+</div>
+<div class="mapa">
+<iframe title="Mapa de Salta Capital" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=-65.4500%2C-24.8100%2C-65.3900%2C-24.7600&amp;layer=mapnik&amp;marker=-24.7821%2C-65.4232"></iframe>
+</div>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="consulta">
+<div class="encabezado"><h2 id="consulta">Enviá tu consulta</h2></div>
+<form method="post" action="{% url 'afiliacion:consulta' %}" class="panel">{% csrf_token %}
+{% include 'componentes/formulario.html' %}
+<div class="acciones"><button type="submit">Enviar consulta</button></div>
+</form>
+</section>
+{% endblock %}

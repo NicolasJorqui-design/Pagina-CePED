@@ -1,0 +1,86 @@
+Primer recorrido del sistema
+
+Este recorrido permite comprobar que el código funciona antes de personalizarlo.
+Usá únicamente datos ficticios mientras aprendés.
+
+1. Recorrer el sitio público
+
+Abrí http://localhost:8000 sin iniciar sesión. Recorré Inicio, Quiénes somos, Servicios y beneficios,
+Noticias y eventos, Afiliación y Preguntas y contacto. Enviá una consulta de prueba y una solicitud
+de afiliación con datos ficticios: vas a ver el mensaje de éxito y, en el registro de la aplicación
+(docker compose logs web), el correo que se enviaría al correo institucional.
+
+2. Entrar como administrador y cargar ejemplos
+
+Ingresá con la cuenta creada mediante createsuperuser. Podés cargar noticias y eventos de ejemplo
+(reemplazá admin por tu usuario):
+
+
+docker compose exec web python manage.py cargar_demo --usuario admin
+
+
+Los títulos que empiezan con «Ejemplo:» identifican información ficticia. El comando no sobrescribe
+publicaciones existentes. No ejecutarlo sobre datos reales del cliente.
+En Gestionar novedades podés agregar, editar y ocultar publicaciones. En Solicitudes recibidas ves
+lo que llegó desde el sitio y podés marcarlo como atendido.
+
+3. Solicitar una cuenta
+
+Abrí una ventana privada del navegador. Elegí «Solicitá acceso» y completá el
+formulario. Verás la confirmación de que la cuenta está pendiente. No puede entrar
+todavía y no recibe permisos administrativos por registrarse.
+
+4. Aprobar o rechazar
+
+En la ventana del administrador, abrí «Solicitudes de acceso». Verificá la identidad
+de la persona fuera del sistema y elegí «Aprobar acceso». La cuenta se convierte en
+operador. La decisión y su autor se registran en el historial administrativo.
+
+Una cuenta rechazada no puede ingresar y no se aprueba automáticamente con un
+segundo envío. Para rectificar una decisión, el administrador debe revisar el caso
+con el docente; no debe alterarse directamente la base ni asignar superusuario.
+El panel Django Admin permite desactivar una cuenta ya aprobada desmarcando
+«Puede ingresar». Esto también impide que siga accediendo con una sesión anterior.
+
+5. Comprobar la gestión de novedades y solicitudes
+
+Con la cuenta del operador: ingresar, abrir Gestionar novedades, crear una noticia y un evento
+(el evento exige la fecha en que se realiza), editarlos y ocultarlos con «publicada». Comprobar que
+lo oculto desaparece de Noticias y eventos. El operador no puede eliminar publicaciones; con el
+administrador, abrir «Eliminar» y confirmar explícitamente. Visitar la pantalla de confirmación
+no borra nada.
+En Solicitudes recibidas: abrir una solicitud, marcarla como atendida y volver a pendientes.
+
+Las novedades usan eliminación física, como el ejemplo de la plantilla. Las solicitudes no se
+eliminan: se marcan como atendidas, para conservar el historial.
+
+6. Verificar errores y conservación
+
+- Un evento sin fecha debe rechazarse con un mensaje claro.
+- Un correo o teléfono inválido en los formularios debe mostrar el error sin guardar nada.
+- Un visitante sin sesión no debe abrir la gestión ni escribir enviando una URL directa.
+- Después de docker compose restart, deben seguir existiendo usuarios, publicaciones y solicitudes.
+- «Cerrar sesión» debe volver al ingreso e impedir abrir páginas protegidas.
+
+El bloqueo del login dura 15 minutos después de cinco intentos fallidos por usuario.
+El administrador del servidor puede desbloquear un caso verificado:
+
+
+docker compose exec web python manage.py axes_reset_username nombre_del_usuario
+
+
+Contraseñas y correo
+
+No hay recuperación automática por correo en esta entrega. Si alguien olvida su
+contraseña, el administrador comprueba su identidad y utiliza «Cambiar contraseña»
+en /admin/, dentro del usuario correspondiente. No puede ver la contraseña anterior.
+Cambiar una contraseña no aprueba solicitudes pendientes ni habilita usuarios desactivados.
+No compartir cuentas de administrador ni incluir claves en capturas o entregas.
+
+Para ambas modalidades
+
+La tecnología es común. En presencial se acompaña con los entregables de arquitectura,
+Docker y sprints de la comisión. En semipresencial se prioriza el proceso central y
+el cronograma ajustado. El docente define las condiciones académicas; la plantilla
+no determina notas ni cambia el programa. El login y el catálogo son el punto de
+partida: cada grupo debe desarrollar y defender sus propias historias de usuario.

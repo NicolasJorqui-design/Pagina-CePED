@@ -1,0 +1,7 @@
+<article class="tarjeta">
+<p class="meta"><span class="etiqueta {{ n.tipo }}">{{ n.get_tipo_display }}</span> <time datetime="{{ n.fecha_publicacion|date:'Y-m-d' }}">{{ n.fecha_publicacion|date:"d/m/Y" }}</time></p>
+<h3><a href="{{ n.get_absolute_url }}">{{ n.titulo }}</a></h3>
+{% if n.fecha_evento %}<p class="meta">Se realiza el {{ n.fecha_evento|date:"d/m/Y" }}</p>{% endif %}
+<p>{{ n.resumen }}</p>
+<a href="{{ n.get_absolute_url }}">Leer más →</a>
+</article>

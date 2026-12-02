@@ -1,13 +1,12 @@
 from django.urls import path
 from . import views
 
+app_name = "novedades"
 urlpatterns = [
-    path("", views.lista_noticias, name="lista_noticias"),
-    path("<int:pk>/", views.detalle_noticia, name="detalle_noticia"),
-    path("admin-login/", views.login_admin, name="login_admin"),
-    path("admin-logout/", views.logout_admin, name="logout_admin"),
-    path("gestion/", views.panel_novedades, name="panel_novedades"),
-    path("gestion/nueva/", views.crear_publicacion, name="crear_publicacion"),
-    path("gestion/editar/<int:pk>/", views.editar_publicacion, name="editar_publicacion"),
-    path("gestion/eliminar/<int:pk>/", views.eliminar_publicacion, name="eliminar_publicacion"),
+    path("", views.NovedadesListView.as_view(), name="lista"),
+    path("<int:pk>/", views.NovedadDetailView.as_view(), name="detalle"),
+    path("gestion/", views.GestionListView.as_view(), name="gestion"),
+    path("gestion/nueva/", views.NoticiaCreateView.as_view(), name="crear"),
+    path("gestion/<int:pk>/editar/", views.NoticiaUpdateView.as_view(), name="editar"),
+    path("gestion/<int:pk>/eliminar/", views.NoticiaDeleteView.as_view(), name="eliminar"),
 ]

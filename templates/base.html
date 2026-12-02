@@ -1,0 +1,71 @@
+{% load static %}<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Inicio{% endblock %} · {{ organizacion_nombre }}</title>
+<meta name="description" content="{% block description %}Asociación Civil Centros Privados de Educación a Distancia de Salta.{% endblock %}">
+<link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="cabecera">
+<a class="marca" href="{% url 'sitio:inicio' %}" aria-label="{{ organizacion_nombre }}: ir al inicio">
+<img class="logo" src="{% static 'img/logo-ceped.png' %}" alt="{{ organizacion_nombre }}, Centros Privados de Educación a Distancia" width="260" height="76">
+</a>
+<div class="sesion">
+{% if user.is_authenticated %}
+<span>{{ user.get_full_name|default:user.username }}<small>{% if user.is_superuser %}Administrador{% else %}Operador{% endif %}</small></span>
+<form method="post" action="{% url 'cuentas:logout' %}">{% csrf_token %}<button class="secundario" type="submit">Cerrar sesión</button></form>
+{% else %}
+<a class="boton secundario" href="{% url 'cuentas:login' %}">Ingresar</a>
+{% endif %}
+</div>
+</header>
+
+<nav class="navegacion" aria-label="Principal">
+{% with nombre=request.resolver_match.url_name app=request.resolver_match.app_name %}
+<a href="{% url 'sitio:inicio' %}"{% if app == 'sitio' and nombre == 'inicio' %} aria-current="page"{% endif %}>Inicio</a>
+<a href="{% url 'sitio:quienes_somos' %}"{% if nombre == 'quienes_somos' %} aria-current="page"{% endif %}>Quiénes somos</a>
+<a href="{% url 'sitio:servicios' %}"{% if nombre == 'servicios' %} aria-current="page"{% endif %}>Servicios y beneficios</a>
+<a href="{% url 'novedades:lista' %}"{% if app == 'novedades' and nombre == 'lista' or app == 'novedades' and nombre == 'detalle' %} aria-current="page"{% endif %}>Noticias y eventos</a>
+<a href="{% url 'afiliacion:solicitar' %}"{% if app == 'afiliacion' and nombre == 'solicitar' %} aria-current="page"{% endif %}>Afiliación</a>
+<a href="{% url 'sitio:contacto' %}"{% if nombre == 'contacto' %} aria-current="page"{% endif %}>Preguntas y contacto</a>
+{% endwith %}
+</nav>
+
+{% if user.is_authenticated %}
+<nav class="navegacion interna" aria-label="Gestión interna">
+{% with nombre=request.resolver_match.url_name app=request.resolver_match.app_name %}
+<span>Gestión</span>
+<a href="{% url 'inicio:home' %}"{% if app == 'inicio' %} aria-current="page"{% endif %}>Panel</a>
+<a href="{% url 'novedades:gestion' %}"{% if app == 'novedades' and nombre != 'lista' and nombre != 'detalle' %} aria-current="page"{% endif %}>Gestionar novedades</a>
+<a href="{% url 'afiliacion:lista' %}"{% if app == 'afiliacion' and nombre != 'solicitar' and nombre != 'consulta' %} aria-current="page"{% endif %}>Solicitudes recibidas</a>
+{% if user.is_superuser %}
+<a href="{% url 'cuentas:solicitudes' %}"{% if app == 'cuentas' %} aria-current="page"{% endif %}>Solicitudes de acceso</a>
+<a href="{% url 'admin:index' %}">Administración</a>
+{% endif %}
+{% endwith %}
+</nav>
+{% endif %}
+
+<main id="contenido" tabindex="-1">
+{% for message in messages %}
+<div class="aviso" role="status">{{ message }}</div>
+{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer>
+<div class="pie">
+<div>
+<strong>{{ organizacion_nombre }}</strong>
+<span>Asociación Civil Centros Privados de Educación a Distancia · Salta</span>
+</div>
+<div>
+<span>{{ contacto_direccion }}</span>
+<span><a href="mailto:{{ contacto_email }}">{{ contacto_email }}</a>{% if contacto_telefono %} · {{ contacto_telefono }}{% endif %}</span>
+</div>
+</div>
+</footer>
+</body>
+</html>

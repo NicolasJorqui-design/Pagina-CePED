@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}{% if object %}Editar{% else %}Agregar{% endif %} publicación{% endblock %}
+{% block content %}
+<div class="form-contenedor">
+<a class="volver" href="{% url 'novedades:gestion' %}">← Volver al listado</a>
+<p class="antetitulo">Noticias y eventos</p>
+<h1>{% if object %}Editar{% else %}Agregar{% endif %} publicación</h1>
+<p>Los eventos necesitan la fecha en que se realizan. Si desmarcás «publicada», no se muestra en el sitio.</p>
+<form method="post" class="panel">{% csrf_token %}{% include 'componentes/formulario.html' %}
+<div class="acciones"><button type="submit">Guardar publicación</button><a href="{% url 'novedades:gestion' %}">Cancelar</a></div>
+</form>
+</div>
+{% endblock %}

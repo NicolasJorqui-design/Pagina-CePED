@@ -1,0 +1,52 @@
+Guía para crear y publicar el repositorio del grupo
+
+Objetivo: que el docente pueda ver el código, el historial y el README del proyecto.
+
+1. Crear el repositorio en GitHub (lo hace UNA persona del grupo)
+   - Entrar a github.com > New repository.
+   - Nombre sugerido: ceped-sitio-web. Elegir Private (se puede pasar a Public más adelante).
+   - NO marcar "Add a README", ni ".gitignore", ni licencia: el proyecto ya trae los suyos.
+   - En Settings > Collaborators > Add people, agregar a los demás integrantes (permiso de escritura)
+     y al docente (con su usuario o correo de GitHub). Si no se conoce, pedirlo por correo.
+
+2. Instalar y configurar Git (una vez por computadora)
+   git --version
+   git config --global user.name "Nombre y Apellido"
+   git config --global user.email "correo-de-tu-cuenta-de-github"
+
+3. Primera publicación (desde la carpeta del proyecto, ya descomprimida)
+   git init -b main
+   git add .
+   git status
+   (Comprobar que NO aparezcan .env, db_local.sqlite3, staticfiles ni carpetas venv.)
+   git commit -m "Proyecto CePED sobre la plantilla de la cátedra: HU01 a HU06"
+   git remote add origin https://github.com/USUARIO/ceped-sitio-web.git
+   git push -u origin main
+   La primera vez, GitHub pide iniciar sesión desde el navegador.
+
+4. Trabajo de cada integrante (una rama por Historia o por Task)
+   git switch main
+   git pull origin main
+   git switch -c hu04-noticias-eventos
+   (trabajar y guardar cambios chicos)
+   git add archivo-o-carpeta
+   git commit -m "HU04: agrega filtro por tipo en el listado"
+   git push -u origin hu04-noticias-eventos
+   En GitHub: Compare & pull request. Otro integrante revisa y hace "Merge".
+
+5. Antes de integrar, traer lo último de main y correr las pruebas
+   git switch hu04-noticias-eventos
+   git merge main
+   python manage.py test --settings=config.settings_local
+
+6. Cierre de la entrega
+   - Verificar que README.md esté completo (instalación, ejecución, pruebas, estructura, integrantes y roles).
+   - Marcar la versión entregada:
+       git tag -a v1.0-entrega -m "Entrega del Informe Final"
+       git push origin v1.0-entrega
+   - Enviar el enlace del repositorio al docente por correo y avisar en el grupo de la materia.
+
+Reglas del grupo
+   - Cada commit lo hace quien realizó el trabajo; el historial es evidencia del aporte de cada uno.
+   - Nunca subir el archivo .env, contraseñas ni claves.
+   - Mensajes de commit con la Historia: "HU05: valida el teléfono del formulario".

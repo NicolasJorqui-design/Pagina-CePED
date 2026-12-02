@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<section class="hero">
+<p class="antetitulo">Asociación Civil</p>
+<h1>Centros Privados de Educación a Distancia de Salta</h1>
+<p>Promovemos, coordinamos y representamos los intereses comunes de los institutos privados de educación a distancia, fomentando su calidad, innovación y reconocimiento.</p>
+<div class="acciones">
+<a class="boton boton-dorado" href="{% url 'afiliacion:solicitar' %}">Asociar mi institución</a>
+<a class="boton secundario" href="{% url 'sitio:quienes_somos' %}">Conocer la asociación</a>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="mision-vision">
+<div class="encabezado"><h2 id="mision-vision">Misión y visión</h2></div>
+<div class="rejilla dos">
+<article class="tarjeta">
+<h3>Misión</h3>
+<p>Promover, coordinar, representar y defender los intereses comunes de los institutos privados de educación a distancia que la integran, fomentando su calidad, innovación y reconocimiento como opción educativa válida, en beneficio del derecho a la educación y dentro del marco del interés general y el bien común.</p>
+</article>
+<article class="tarjeta">
+<h3>Visión</h3>
+<p><strong>A mediano plazo:</strong> desarrollar proyectos y convenios de cooperación con entidades públicas, privadas y organismos internacionales, y organizar foros, congresos y seminarios para la mejora continua de la educación a distancia.</p>
+<p><strong>A largo plazo:</strong> lograr el reconocimiento público de la red como referente del sector y consolidar la educación a distancia como opción pedagógica válida, con acceso equitativo y derecho a la educación.</p>
+</article>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="objetivos">
+<div class="encabezado"><h2 id="objetivos">Objetivos de este período</h2></div>
+<div class="rejilla dos">
+<article class="tarjeta">
+<h3>Congreso Internacional de Educación a Distancia</h3>
+<p>Un espacio de intercambio académico con referentes y especialistas de trayectoria mundial, para actualizar las competencias de la comunidad educativa y fortalecer los vínculos con instituciones del sector.</p>
+</article>
+<article class="tarjeta">
+<h3>Integración institucional del sector</h3>
+<p>Incorporar a todas las instituciones privadas de educación a distancia de Salta que todavía no forman parte, para consolidar una red representativa y promover estándares comunes de calidad.</p>
+</article>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="accesos">
+<div class="encabezado"><h2 id="accesos">Accesos rápidos</h2></div>
+<div class="resumen accesos">
+<a href="{% url 'sitio:servicios' %}"><span>Para asociados</span><strong>Servicios y beneficios</strong></a>
+<a href="{% url 'afiliacion:solicitar' %}"><span>Quiero sumarme</span><strong>Afiliación</strong></a>
+<a href="{% url 'novedades:lista' %}"><span>Actividad del sector</span><strong>Noticias y eventos</strong></a>
+<a href="{% url 'sitio:contacto' %}"><span>¿Tenés dudas?</span><strong>Preguntas y contacto</strong></a>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="ultimas">
+<div class="encabezado">
+<h2 id="ultimas">Últimas novedades</h2>
+<a href="{% url 'novedades:lista' %}">Ver todas →</a>
+</div>
+{% if novedades %}
+<div class="rejilla">
+{% for n in novedades %}{% include 'novedades/tarjeta.html' with n=n %}{% endfor %}
+</div>
+{% else %}
+<div class="vacio"><h2>Todavía no hay novedades publicadas</h2><p>Cuando haya noticias o eventos nuevos, los vas a ver acá.</p></div>
+{% endif %}
+</section>
+{% endblock %}
