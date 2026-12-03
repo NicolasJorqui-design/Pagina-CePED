@@ -67,6 +67,19 @@ python manage.py test               # 106 pruebas
 Ver `.env.example`. Para los pagos se necesita `MP_ACCESS_TOKEN` (credencial de Mercado Pago) y,
 opcionalmente, `MP_CUOTA_MONTO`. Sin token, el sitio funciona pero no se pueden iniciar pagos.
 
+### Probar el pago de la cuota con Mercado Pago (modo de prueba)
+
+1. En Mercado Pago Developers, crear una aplicación (Checkout Pro, API de Preferences) y copiar el **Access Token de prueba** (Credenciales de prueba).
+2. Pegarlo en `.env` como `MP_ACCESS_TOKEN=...` y reiniciar con `docker compose up -d`.
+3. Crear una **cuenta de prueba compradora** (Cuentas de prueba). El pago se hace con esa cuenta, nunca con una cuenta real, y conviene hacerlo en una ventana de incógnito.
+4. Ingresar al sitio como afiliado, ir a "Pagar cuota" y completar el pago con una tarjeta de prueba:
+   - Mastercard `5031 7557 3453 0604` o Visa `4509 9535 6623 3704`
+   - Código de seguridad `123`, vencimiento `11/30`
+   - Titular `APRO` (aprueba el pago); DNI `12345678`
+5. Mercado Pago no devuelve automáticamente al sitio. Para volver, abrir `/pagos/resultado/?pago_id=<id de la cuota>&payment_id=<número de operación>`. La cuota pasa a "pagada" solo si Mercado Pago confirma ese pago.
+
+Para probar un pago rechazado, usar otro nombre de titular (por ejemplo `FUND` o `OTHE`).
+
 ## Seguridad
 
 - Inicio de sesión protegido: 5 intentos fallidos por usuario bloquean el acceso durante 15 minutos.
