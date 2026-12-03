@@ -35,6 +35,38 @@
         </div>
     </div>
 
+    <!-- Organigrama -->
+    <h3 class="core-titulo-principal mb-3 text-center">Organigrama</h3>
+    <p class="core-subtitulo text-center mb-4">Estructura de gobierno y control de la asociación.</p>
+    <div class="row justify-content-center mb-2">
+        <div class="col-md-6 col-lg-4">
+            <div class="card core-tarjeta shadow-sm text-center p-3">
+                <h5 class="core-noticia-titulo mb-0"><i class="bi bi-bank2 me-2"></i>Asamblea General</h5>
+            </div>
+        </div>
+    </div>
+    <div class="text-center core-subtitulo mb-2" aria-hidden="true"><i class="bi bi-arrow-down fs-4"></i></div>
+    <div class="row g-3 justify-content-center mb-5">
+        <div class="col-md-4">
+            <div class="card core-tarjeta shadow-sm text-center p-3 h-100">
+                <h6 class="core-noticia-titulo mb-1">Comisión Directiva</h6>
+                <p class="core-subtitulo small mb-0">Presidencia, Vicepresidencia, Secretaría, Tesorería y Vocales.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card core-tarjeta shadow-sm text-center p-3 h-100">
+                <h6 class="core-noticia-titulo mb-1">Revisora de Cuentas</h6>
+                <p class="core-subtitulo small mb-0">Control de la administración y de los fondos.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card core-tarjeta shadow-sm text-center p-3 h-100">
+                <h6 class="core-noticia-titulo mb-1">Junta Electoral</h6>
+                <p class="core-subtitulo small mb-0">Organización de las elecciones de autoridades.</p>
+            </div>
+        </div>
+    </div>
+
     <!-- Organigrama / Comisión Directiva -->
     <h3 class="core-titulo-principal mb-3 text-center">Comisión Directiva</h3>
     <p class="core-subtitulo text-center mb-5">La comisión es elegida por la Asamblea General Ordinaria por un período de dos años en funciones.</p>
@@ -67,6 +99,26 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Instituciones asociadas -->
+    <h3 class="core-titulo-principal mb-3 mt-5 text-center">Instituciones asociadas</h3>
+    <p class="core-subtitulo text-center mb-4">Centros privados de educación a distancia que integran CePED.</p>
+    {% if centros %}
+    <div class="row g-3 justify-content-center">
+        {% for centro in centros %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card core-tarjeta shadow-sm p-3 h-100">
+                <h6 class="core-noticia-titulo mb-0"><i class="bi bi-building me-2"></i>{{ centro.institucion }}</h6>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-center core-subtitulo">Todavía no hay instituciones asociadas publicadas. Las que se incorporen aparecerán en esta sección.</p>
+    {% endif %}
+    <div class="text-center mt-4">
+        <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped">Asociar mi Institución</a>
     </div>
 </div>
 {% endblock %}

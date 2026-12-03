@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.shortcuts import render
 
+from afiliacion.models import PerfilAfiliado
 from novedades.models import Noticia
 
 from .models import PreguntaFrecuente, Servicio
@@ -13,7 +14,8 @@ def inicio(request):
 
 
 def quienes_somos(request):
-    return render(request, 'core/quienes_somos.html')
+    centros = PerfilAfiliado.objects.filter(estado="activo").order_by("institucion")
+    return render(request, 'core/quienes_somos.html', {'centros': centros})
 
 
 def preguntas_frecuentes(request):

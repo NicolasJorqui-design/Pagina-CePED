@@ -1,6 +1,8 @@
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from afiliacion.models import PerfilAfiliado
+from cuentas.models import Usuario
 from core.models import PreguntaFrecuente, Servicio
 from inicio.testing import entorno_de_pruebas
 
@@ -76,3 +78,25 @@ class ContactoTests(TestCase):
     @override_settings(SITE_TELEFONO="")
     def test_sin_telefono_no_muestra_el_campo_vacio(self):
         self.assertNotContains(self.client.get(reverse("contacto")), "Teléfono:")
+
+
+@entorno_de_pruebas
+class QuienesSomosTests(TestCase):
+    def test_muestra_el_organigrama_y_la_comision_directiva(self):
+        respuesta = self.client.get(reverse("quienes_somos"))
+        for texto in ("Organigrama", "Asamblea General", "Revisora de Cuentas", "Junta Electoral", "Comisión Directiva"):
+            with self.subTest(texto=texto):
+                self.assertContains(respuesta, texto)
+
+    def test_sin_instituciones_muestra_un_mensaje(self):
+        self.assertContains(self.client.get(reverse("quienes_somos")), "Todavía no hay instituciones asociadas")
+
+    def test_lista_solo_las_instituciones_activas(self):
+        casos = (("Instituto Activo", "activo"), ("Instituto Suspendido", "suspendido"), ("Instituto Pendiente", "pendiente"))
+        for n, (nombre, estado) in enumerate(casos):
+            usuario = Usuario.objects.create_user(f"inst{n}", f"inst{n}@x.org", "Clave-segura-123")
+            PerfilAfiliado.objects.create(usuario=usuario, institucion=nombre, estado=estado)
+        respuesta = self.client.get(reverse("quienes_somos"))
+        self.assertContains(respuesta, "Instituto Activo")
+        self.assertNotContains(respuesta, "Instituto Suspendido")
+        self.assertNotContains(respuesta, "Instituto Pendiente")
