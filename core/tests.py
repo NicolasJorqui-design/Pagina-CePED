@@ -111,3 +111,25 @@ class QuienesSomosTests(TestCase):
         self.assertContains(respuesta, "Instituto Activo")
         self.assertNotContains(respuesta, "Instituto Suspendido")
         self.assertNotContains(respuesta, "Instituto Pendiente")
+
+
+class ArchivosEstaticosTests(TestCase):
+    """Evita que una plantilla pida un archivo que no existe.
+
+    Con DEBUG=False, un archivo faltante no es solo un estilo perdido: la página da error 500."""
+
+    def test_todos_los_estaticos_de_las_plantillas_existen(self):
+        import re
+        from pathlib import Path
+        from django.conf import settings
+        from django.contrib.staticfiles import finders
+
+        patron = re.compile(r"""{%\s*static\s+['"]([^'"]+)['"]\s*%}""")
+        faltantes = []
+        for plantilla in Path(settings.BASE_DIR).rglob("*.html"):
+            if any(parte in plantilla.parts for parte in ("staticfiles", "vendor", ".venv", "node_modules")):
+                continue
+            for ruta in patron.findall(plantilla.read_text(encoding="utf-8")):
+                if finders.find(ruta) is None:
+                    faltantes.append(f"{plantilla.relative_to(settings.BASE_DIR)} -> {ruta}")
+        self.assertEqual(faltantes, [])

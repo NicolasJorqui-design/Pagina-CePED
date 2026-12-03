@@ -3,7 +3,11 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
+from afiliacion.views import adjunto_solicitud
+
 urlpatterns = [
+    # Los adjuntos de las solicitudes son privados: solo los sirve esta vista, nunca el proxy.
+    path("media/solicitudes/<path:ruta>", adjunto_solicitud, name="adjunto_solicitud"),
     path("admin/", admin.site.urls),
     path("cuentas/", include("cuentas.urls")),
     path("", include("inicio.urls")),  # panel interno y comprobación de salud

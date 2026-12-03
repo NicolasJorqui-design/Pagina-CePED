@@ -113,3 +113,48 @@ class AccesoAfiliadoTests(TestCase):
     def test_un_afiliado_no_entra_al_panel_interno(self):
         self.client.force_login(self.usuario)
         self.assertEqual(self.client.get(reverse("inicio:home")).status_code, 403)
+
+
+@entorno_de_pruebas
+class AdjuntosPrivadosTests(TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from django.test import override_settings
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        carpeta = Path(self._tmp.name) / "solicitudes" / "documentacion"
+        carpeta.mkdir(parents=True)
+        (carpeta / "acta.txt").write_text("contenido reservado", encoding="utf-8")
+        (Path(self._tmp.name) / "secreto.txt").write_text("fuera de la carpeta", encoding="utf-8")
+        configuracion = override_settings(MEDIA_ROOT=self._tmp.name)
+        configuracion.enable()
+        self.addCleanup(configuracion.disable)
+        self.url = "/media/solicitudes/documentacion/acta.txt"
+        self.admin = Usuario.objects.create_superuser("admin", "admin@ceped.org.ar", "Clave-segura-123")
+
+    def test_un_visitante_no_puede_ver_el_adjunto(self):
+        respuesta = self.client.get(self.url)
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn(reverse("login_admin"), respuesta.url)
+
+    def test_un_afiliado_no_puede_ver_el_adjunto(self):
+        afiliado = Usuario.objects.create_user("af", "af@x.org", "Clave-segura-123", is_active=True, estado="aprobado")
+        self.client.force_login(afiliado)
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+
+    def test_el_administrador_puede_verlo(self):
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(self.url)
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(b"".join(respuesta.streaming_content), "contenido reservado".encode())
+
+    def test_no_se_puede_salir_de_la_carpeta_de_solicitudes(self):
+        self.client.force_login(self.admin)
+        for ruta in ("/media/solicitudes/../secreto.txt", "/media/solicitudes/documentacion/../../secreto.txt"):
+            with self.subTest(ruta=ruta):
+                self.assertEqual(self.client.get(ruta).status_code, 404)
+
+    def test_archivo_inexistente_da_404(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get("/media/solicitudes/documentacion/no-esta.txt").status_code, 404)

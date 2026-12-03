@@ -1,7 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
+import os
+
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.conf import settings
+from django.core.exceptions import SuspiciousFileOperation
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils._os import safe_join
 from django.utils.crypto import get_random_string
 from .forms import SolicitudAfiliacionForm
 from .models import PerfilAfiliado, SolicitudAfiliacion
@@ -115,3 +121,15 @@ def rechazar_solicitud(request, pk):
         solicitud.save()
         messages.warning(request, f"Solicitud de {solicitud.institucion} rechazada.")
     return redirect("gestion_solicitudes")
+
+@user_passes_test(_es_admin, login_url="login_admin")
+def adjunto_solicitud(request, ruta):
+    """Documentación e imágenes de las solicitudes: solo las ve el personal administrador."""
+    base = safe_join(settings.MEDIA_ROOT, "solicitudes")
+    try:
+        archivo = safe_join(base, ruta)  # lanza error si la ruta sale de "solicitudes"
+    except SuspiciousFileOperation:
+        raise Http404
+    if not os.path.isfile(archivo):
+        raise Http404
+    return FileResponse(open(archivo, "rb"))

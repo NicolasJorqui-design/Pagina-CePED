@@ -1,4 +1,12 @@
 {$APP_DOMAIN} {
     encode zstd gzip
-    reverse_proxy web:8000
+    # Imágenes de novedades: públicas. Los adjuntos de solicitudes (/media/solicitudes/) los sirve la aplicación.
+    @novedades path /media/novedades/*
+    handle @novedades {
+        root * /srv
+        file_server
+    }
+    handle {
+        reverse_proxy web:8000
+    }
 }

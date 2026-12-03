@@ -48,7 +48,7 @@ python manage.py runserver
 ## Pruebas
 
 ```bash
-python manage.py test               # 83 pruebas
+python manage.py test               # 89 pruebas
 ```
 
 ## Variables de entorno principales
@@ -61,4 +61,6 @@ opcionalmente, `MP_CUOTA_MONTO`. Sin token, el sitio funciona pero no se pueden 
 - Inicio de sesión protegido: 5 intentos fallidos por usuario bloquean el acceso durante 15 minutos.
 - Las cuentas de afiliados se crean al aprobar la solicitud, con contraseña temporal aleatoria.
 - Una cuota solo se marca como paga si Mercado Pago confirma el pago.
+- La documentación y las imágenes que suben las instituciones en su solicitud son privadas: solo las ve el personal administrador.
+- En modo servidor (`compose.servidor.yaml`) las imágenes de novedades se guardan en un volumen y las sirve el proxy.
 - `.env` y las bases de datos locales no se suben a Git.

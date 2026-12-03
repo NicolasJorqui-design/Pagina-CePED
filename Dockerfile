@@ -3,7 +3,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-RUN useradd --create-home --uid 10001 app && chown app:app /app
+RUN useradd --create-home --uid 10001 app && mkdir -p /app/media && chown app:app /app /app/media
 COPY --chown=app:app . .
 USER app
 RUN DJANGO_SECRET_KEY=build-only-placeholder-not-a-deployment-secret-000000000000 python manage.py collectstatic --noinput
