@@ -171,8 +171,38 @@ body {
 
 /* Hero Banner y secciones core */
 .hero-banner {
-    background: var(--ceped-gradiente-hero);
-    border-bottom: 2px solid var(--ceped-dorado-claro);
+    background: linear-gradient(125deg, #ffffff 0%, #f4f7fb 100%);
+    border-bottom: 1px solid rgba(74, 112, 156, 0.18);
+    overflow: hidden;
+    position: relative;
+}
+
+/* Logo grande y tenue de fondo (decorativo). multiply deja transparente el blanco del JPG. */
+.hero-fondo-logo {
+    height: auto;
+    mix-blend-mode: multiply;
+    opacity: 0.13;
+    pointer-events: none;
+    position: absolute;
+    right: 3%;
+    top: 50%;
+    transform: translateY(-50%);
+    user-select: none;
+    width: min(50%, 720px);
+}
+
+.hero-banner > .container {
+    position: relative;
+    z-index: 1;
+}
+
+@media (max-width: 991px) {
+    .hero-fondo-logo {
+        opacity: 0.08;
+        right: 50%;
+        transform: translate(50%, -50%);
+        width: 94%;
+    }
 }
 
 .hero-badge {
