@@ -5,9 +5,12 @@ Esperá antes de intentar nuevamente
 {% endblock %}
 
 {% block content %}
+{% include 'componentes/estilo_interno.html' %}
+<div class="interno-fondo">
 <section class="vacio">
 <h1>Demasiados intentos de ingreso</h1>
 <p>Por seguridad, esperá 15 minutos antes de volver a intentar con ese usuario. Si necesitás ayuda, contactá al administrador.</p>
 <a href="{% url 'cuentas:login' %}">Volver al ingreso</a>
 </section>
+</div>
 {% endblock %}

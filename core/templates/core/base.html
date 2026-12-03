@@ -56,14 +56,11 @@
 
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     {% if request.user.is_authenticated and request.user.is_staff %}
-                        <a href="{% url 'panel_novedades' %}" class="btn btn-outline-ceped btn-sm">
-                            Gestionar Novedades
+                        <a href="{% url 'inicio:home' %}" class="btn btn-outline-ceped btn-sm text-nowrap">
+                            Mi Panel
                         </a>
-                        <a href="{% url 'logout_admin' %}" class="btn btn-ceped btn-sm">
+                        <a href="{% url 'logout_admin' %}" class="btn btn-ceped btn-sm text-nowrap">
                             Cerrar sesión
-                        </a>
-                        <a href="{% url 'gestion_cuotas' %}" class="nav-link">
-                            Gestionar Cuotas
                         </a>
                     {% elif request.user.is_authenticated %}
                         <a href="{% url 'panel_afiliado' %}" class="btn btn-outline-ceped btn-sm">
@@ -78,7 +75,7 @@
                         </a>
                     {% endif %}
                 </div>
-                <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped btn-asociar-centro">Asociar mi Centro</a>
+                {% if not request.user.is_staff %}<a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped btn-asociar-centro text-nowrap">Asociar mi Centro</a>{% endif %}
             </div>
         </div>
     </nav>

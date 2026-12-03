@@ -5,12 +5,14 @@ Iniciar sesión
 {% endblock %}
 
 {% block content %}
+{% include 'componentes/estilo_interno.html' %}
+<div class="interno-fondo">
 <div class="acceso">
 <section class="introduccion">
-<p class="antetitulo">Todo en un mismo lugar</p>
-<h1>Tu organización,<br> más cerca.</h1>
-<p>Consultá el catálogo y mantené la información al día desde tu espacio de trabajo.</p>
-<div class="nota">El acceso requiere una cuenta aprobada por el administrador.</div>
+<p class="antetitulo">Ingreso a CePED</p>
+<h1>Un solo acceso,<br> tu panel.</h1>
+<p>Las instituciones afiliadas pagan su cuota y consultan su historial. El personal de CePED gestiona novedades, solicitudes y cuotas.</p>
+{% if '/pagos/' in next %}<div class="nota">Para pagar o ver tus cuotas, ingresá con la cuenta de tu institución.</div>{% else %}<div class="nota">El acceso requiere una cuenta habilitada por CePED. Cada usuario llega al panel que le corresponde.</div>{% endif %}
 </section>
 <section class="panel">
 <h2>Iniciar sesión</h2>
@@ -18,8 +20,10 @@ Iniciar sesión
 <form method="post">{% csrf_token %}{% include 'componentes/formulario.html' %}<input type="hidden" name="next" value="{{ next }}">
 <button class="ancho" type="submit">Ingresar al sistema</button>
 </form>
-<p class="pie-form">¿Es tu primera vez? <a href="{% url 'cuentas:registro' %}">Solicitá acceso</a>.</p>
-<p class="ayuda">Si olvidaste tu contraseña, contactá al administrador.</p>
+<p class="pie-form">¿Tu institución todavía no está asociada? <a href="{% url 'solicitar_afiliacion' %}">Asociar mi Centro</a>.</p>
+<p class="pie-form">¿Sos del personal de CePED y no tenés cuenta? <a href="{% url 'cuentas:registro' %}">Solicitá acceso</a>.</p>
+<p class="ayuda">Si olvidaste tu contraseña, contactá a CePED.</p>
 </section>
+</div>
 </div>
 {% endblock %}

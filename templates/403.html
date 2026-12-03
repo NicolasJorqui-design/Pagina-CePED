@@ -5,10 +5,13 @@ No tenés permiso para esta acción
 {% endblock %}
 
 {% block content %}
+{% include 'componentes/estilo_interno.html' %}
+<div class="interno-fondo">
 <section class='vacio'>
 <p class='antetitulo'>403</p>
 <h1>No tenés permiso para esta acción</h1>
 <p>Si necesitás acceso, consultá al administrador.</p>
 <a class='boton' href='/'>Volver al inicio</a>
 </section>
+</div>
 {% endblock %}

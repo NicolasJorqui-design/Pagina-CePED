@@ -7,6 +7,7 @@ from django.shortcuts import render
 
 from afiliacion.models import SolicitudAfiliacion
 from novedades.models import Noticia
+from pagos.models import PagoCuota
 
 
 @login_required
@@ -20,6 +21,7 @@ def home(request):
         "noticias": Noticia.objects.filter(tipo="noticia").count(),
         "eventos": Noticia.objects.filter(tipo="evento").count(),
         "solicitudes_pendientes": pendientes.count(),
+        "cuotas_pendientes": PagoCuota.objects.filter(estado="pendiente").count(),
         "recientes": pendientes[:5],
         "accesos_pendientes": (
             Usuario.objects.filter(estado="pendiente").count() if request.user.is_superuser else None

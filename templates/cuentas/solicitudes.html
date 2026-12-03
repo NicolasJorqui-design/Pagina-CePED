@@ -5,6 +5,8 @@ Solicitudes de acceso
 {% endblock %}
 
 {% block content %}
+{% include 'componentes/estilo_interno.html' %}
+<div class="interno-fondo">
 
 <p class="antetitulo">Administración de usuarios</p>
 <h1>Solicitudes de acceso</h1>
@@ -25,5 +27,6 @@ Solicitudes de acceso
 <p>Cuando alguien se registre, su solicitud aparecerá acá.</p>
 </div>
 {% endfor %}
+</div>
 </div>
 {% endblock %}

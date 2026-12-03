@@ -1,6 +1,8 @@
 {% extends 'core/base.html' %}
 {% block title %}Panel de gestión{% endblock %}
 {% block content %}
+{% include 'componentes/estilo_interno.html' %}
+<div class="interno-fondo">
 <p class="antetitulo">Tu espacio de trabajo</p>
 <div class="encabezado">
 <div><h1>Hola, {{ user.first_name|default:user.username }}.</h1><p>Esto es lo que hay para hacer en el sitio de CePED.</p></div>
@@ -10,6 +12,7 @@
 <a href="{% url 'gestion_solicitudes' %}"><span>Solicitudes sin atender</span><strong>{{ solicitudes_pendientes }}</strong></a>
 <a href="{% url 'panel_novedades' %}"><span>Noticias</span><strong>{{ noticias }}</strong></a>
 <a href="{% url 'panel_novedades' %}"><span>Eventos</span><strong>{{ eventos }}</strong></a>
+<a href="{% url 'gestion_cuotas' %}"><span>Cuotas pendientes</span><strong>{{ cuotas_pendientes }}</strong></a>
 {% if user.is_superuser %}
 <a href="{% url 'cuentas:solicitudes' %}"><span>Solicitudes de acceso</span><strong>{{ accesos_pendientes }}</strong></a>
 {% endif %}
@@ -22,5 +25,6 @@
 <span>{{ s.fecha_solicitud|date:"d/m/Y" }}</span>
 </a>{% empty %}<div class="vacio"><h2>No hay solicitudes pendientes</h2><p>Cuando llegue una desde el sitio, aparece acá.</p></div>
 {% endfor %}
+</div>
 </div>
 {% endblock %}
