@@ -1,127 +1,64 @@
-# CePED - Asociación Civil de Centros Privados de Educación a Distancia de Salta
+# CePED – Sitio web institucional
 
-Bienvenido al repositorio oficial del sitio web institucional de CePED (Salta, Argentina). Este proyecto está desarrollado utilizando Django y Bootstrap 5, implementando una identidad visual propia en tonos blanco y dorado.
+Sitio web de CePED, Asociación Civil de Centros Privados de Educación a Distancia de Salta.
+Desarrollado con Django 5.2 (LTS), PostgreSQL 17, Docker Compose y Bootstrap 5 (identidad blanco y dorado).
 
-# 📋 Requisitos Previos
+Proyecto de Práctica Profesional II – ISDM Nº 8207 – Grupo 4 Sysmasters (comisión 2.20).
 
-Antes de comenzar, asegúrate de tener instalado en tu sistema:
+## Qué incluye
 
-Python 3.10+: Descargar Python
+| App | Función |
+|---|---|
+| `core` | Inicio, Quiénes somos, Preguntas frecuentes y plantilla base del sitio |
+| `novedades` | Noticias y eventos (listado público, detalle y gestión para administradores) |
+| `afiliacion` | Solicitud de afiliación de instituciones, gestión de solicitudes y panel de afiliados |
+| `pagos` | Cuota mensual con Mercado Pago, historial del afiliado y gestión de cuotas |
+| `cuentas` | Usuario propio, registro con aprobación, bloqueo por intentos fallidos (django-axes) |
+| `inicio` | Panel interno de gestión y comprobación de salud (`/salud/`) |
 
-Git (opcional, para gestión de versiones)
+## Requisitos
 
-Visual Studio Code (recomendado como editor de código)
+- Docker Desktop (Windows/macOS) o Docker Engine (Ubuntu). Guías en `docs/`.
+- Python 3.12+ solo si se quiere ejecutar sin Docker.
 
-# 🛠️ Estructura del Proyecto
+## Primer uso (con Docker)
 
-El proyecto está organizado en las siguientes aplicaciones Django:
+```bash
+python scripts/configurar.py        # crea .env con claves aleatorias
+docker compose up --build -d
+docker compose exec web python manage.py createsuperuser
+docker compose exec web python manage.py cargar_demo   # datos de ejemplo (opcional)
+```
 
-projecto_ceped/
-├── core/                   # App principal (Inicio, Quiénes Somos, Preguntas Frecuentes, Base HTML y CSS)
-│   ├── static/css/estilo.css
-│   └── templates/core/
-├── novedades/              # App para gestión de Noticias y Eventos
-│   └── templates/novedades/
-├── afiliacion/             # App para solicitudes de adhesión e instituciones
-│   └── templates/afiliacion/
-├── projecto_ceped/         # Configuración global del proyecto (settings.py, urls.py)
-├── static/                 # Carpeta para recolectar estáticos globales
-├── manage.py               # Comando principal de Django
-└── README.md
+Abrir http://localhost:8000. Panel de administración: `/admin/`. Panel interno: `/panel/`.
 
+## Ejecución local sin Docker (SQLite)
 
-# 🚀 Guía de Instalación y Puesta en Marcha
-
-Sigue estos pasos detallados para configurar y ejecutar la aplicación en tu entorno local:
-
-1. Clonar o Descomprimir el Proyecto
-
-Abre la terminal o línea de comandos y navega hasta la carpeta del proyecto:
-
-cd projecto_ceped
-
-
-2. Crear el Entorno Virtual
-
-Un entorno virtual permite aislar las dependencias del proyecto. Ejecuta:
-
-En Windows:
-
-python -m venv venv_ceped
-
-
-En macOS / Linux:
-
-python3 -m venv venv_ceped
-
-
-3. Activar el Entorno Virtual
-
-En Windows (PowerShell):
-
-.\venv_ceped\Scripts\activate
-
-
-En Windows (Command Prompt - CMD):
-
-venv_ceped\Scripts\activate.bat
-
-
-En macOS / Linux:
-
-source venv_ceped/bin/activate
-
-
-(Sabrás que está activo porque aparecerá (venv_ceped) al inicio de tu terminal).
-
-4. Instalar Dependencias
-
-Instala los paquetes necesarios registrados para el proyecto (Django y Pillow para el procesamiento de imágenes):
-
-python -m pip install --upgrade pip
-python -m pip install django Pillow
-
-
-5. Aplicar Migraciones
-
-Prepara la base de datos local SQLite creando las tablas necesarias:
-
-python manage.py makemigrations
+```bash
+python -m venv .venv
+.venv\Scripts\activate              # Windows  (Linux/macOS: source .venv/bin/activate)
+pip install -r requirements-local.txt
+set DJANGO_SETTINGS_MODULE=config.settings_local     # Linux/macOS: export ...
 python manage.py migrate
-
-
-6. Crear un Superusuario (Opcional - Panel de Administración)
-
-Para poder cargar noticias, revisar afiliaciones e interactuar desde el panel administrativo de Django:
-
 python manage.py createsuperuser
-
-
-(Sigue las instrucciones en pantalla para ingresar usuario, correo y contraseña).
-
-7. Ejecutar el Servidor de Desarrollo
-
-Inicia el servidor local de Django:
-
+python manage.py cargar_demo
 python manage.py runserver
+```
 
+## Pruebas
 
-Abre tu navegador e ingresa a: http://127.0.0.1:8000/
+```bash
+python manage.py test               # 64 pruebas
+```
 
-# 🎨 Características e Identidad Visual
+## Variables de entorno principales
 
-Paleta de Colores: Blanco institucional, Azul marino y Acentos en Dorado (#C5A059).
+Ver `.env.example`. Para los pagos se necesita `MP_ACCESS_TOKEN` (credencial de Mercado Pago) y,
+opcionalmente, `MP_CUOTA_MONTO`. Sin token, el sitio funciona pero no se pueden iniciar pagos.
 
-Framework CSS: Bootstrap 5 + Iconos de Bootstrap (bootstrap-icons).
+## Seguridad
 
-Seguridad Integrada: Protección contra ataques CSRF en todos los formularios mediante la etiqueta {% csrf_token %}.
-
-Formularios Dinámicos: Gestión de afiliaciones y listados dinámicos de noticias.
-
-# 👥 Colaboración y Repositorio
-
-Al compartir el proyecto en equipo o subir cambios al repositorio:
-
-NO incluir la carpeta venv_ceped/ ni las carpetas __pycache__/.
-
-Asegurarse de que cada colaborador cree su propio entorno virtual localmente siguiendo los pasos descritos en este documento.
+- Inicio de sesión protegido: 5 intentos fallidos por usuario bloquean el acceso durante 15 minutos.
+- Las cuentas de afiliados se crean al aprobar la solicitud, con contraseña temporal aleatoria.
+- Una cuota solo se marca como paga si Mercado Pago confirma el pago.
+- `.env` y las bases de datos locales no se suben a Git.

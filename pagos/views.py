@@ -23,9 +23,22 @@ def _datos_iniciales_afiliado(request):
 
     return institucion_inicial, email_inicial
 
+def _periodo_actual():
+    hoy = timezone.localdate()
+    return f"{hoy.year}-{hoy.month:02d}"
+
+def _separar_periodo(periodo):
+    """Convierte 'AAAA-MM' en (mes, año); devuelve None si no es válido."""
+    try:
+        anio, mes = periodo.split("-")
+        anio, mes = int(anio), int(mes)
+    except (ValueError, AttributeError):
+        return None
+    return (mes, anio) if 1 <= mes <= 12 and 2000 <= anio <= 2100 else None
+
 def pagar_cuota(request):
     institucion_inicial, email_inicial = _datos_iniciales_afiliado(request)
-    periodo_actual = "2026-12"
+    periodo_actual = _periodo_actual()
 
     contexto = {
         "monto": settings.MP_CUOTA_MONTO,
@@ -47,17 +60,34 @@ def pagar_cuota(request):
             messages.error(request, "Completá el nombre de la institución y el correo electrónico.")
             return render(request, "pagos/pagar_cuota.html", contexto)
 
-        datos_pago = {
-            "institucion": institucion,
-            "email": email,
-            "periodo": periodo,
-            "monto": settings.MP_CUOTA_MONTO,
-        }
-        # Si tu modelo PagoCuota tiene campo `usuario = ForeignKey(User, null=True, blank=True)`:
-        if "usuario" in [f.name for f in PagoCuota._meta.fields] and request.user.is_authenticated:
-            datos_pago["usuario"] = request.user
+        mes_anio = _separar_periodo(periodo)
+        if mes_anio is None:
+            messages.error(request, "El período debe tener el formato AAAA-MM, por ejemplo 2026-12.")
+            return render(request, "pagos/pagar_cuota.html", contexto)
+        mes, anio = mes_anio
 
-        pago = PagoCuota.objects.create(**datos_pago)
+        afiliado = PerfilAfiliado.objects.filter(institucion__iexact=institucion).first()
+        if afiliado is None:
+            messages.error(
+                request,
+                "No encontramos una institución asociada con ese nombre. "
+                "Si todavía no está asociada, enviá primero la solicitud de afiliación.",
+            )
+            return render(request, "pagos/pagar_cuota.html", contexto)
+
+        if PagoCuota.objects.filter(afiliado=afiliado, mes=mes, anio=anio, estado="aprobado").exists():
+            messages.info(request, "La cuota de ese período ya figura como paga.")
+            return render(request, "pagos/pagar_cuota.html", contexto)
+
+        pago = PagoCuota.objects.filter(afiliado=afiliado, mes=mes, anio=anio, estado="pendiente").first()
+        if pago is None:
+            pago = PagoCuota.objects.create(
+                afiliado=afiliado,
+                registrado_por=request.user if request.user.is_authenticated else None,
+                mes=mes,
+                anio=anio,
+                monto=Decimal(str(settings.MP_CUOTA_MONTO)),
+            )
 
         sdk = mercadopago.SDK(settings.MP_ACCESS_TOKEN)
         base_url = request.build_absolute_uri("/")[:-1]
@@ -86,7 +116,7 @@ def pagar_cuota(request):
         response_data = preference_response.get("response", {})
 
         if "init_point" in response_data:
-            pago.preference_id = response_data.get("id", "")
+            pago.mp_preference_id = response_data.get("id", "")
             pago.save()
             return redirect(response_data["init_point"])
 
@@ -96,42 +126,47 @@ def pagar_cuota(request):
 
     return render(request, "pagos/pagar_cuota.html", contexto)
 
+def _estado_verificado_en_mp(pago, payment_id):
+    """Consulta a Mercado Pago el estado real del pago; devuelve None si no se puede verificar."""
+    if not (payment_id and settings.MP_ACCESS_TOKEN):
+        return None
+    try:
+        respuesta = mercadopago.SDK(settings.MP_ACCESS_TOKEN).payment().get(payment_id)
+        datos = respuesta.get("response", {})
+    except Exception:  # noqa: BLE001 - un error de red no debe romper la pantalla
+        return None
+    if str(datos.get("external_reference", "")) != str(pago.pk):
+        return None
+    return datos.get("status")
+
 def resultado_pago(request):
-    pago_id = request.GET.get("pago_id")
-    resultado = request.GET.get("resultado", "")
-    mp_status = request.GET.get("status", "")
+    pago = get_object_or_404(PagoCuota, pk=request.GET.get("pago_id"))
     payment_id = request.GET.get("payment_id", "")
 
-    pago = get_object_or_404(PagoCuota, pk=pago_id)
-    if payment_id:
-        pago.mp_payment_id = payment_id
-
-    if mp_status == "approved" or resultado == "exito":
+    # El estado "aprobado" solo se acepta si Mercado Pago lo confirma;
+    # la URL de retorno por sí sola no alcanza para marcar una cuota como paga.
+    estado_mp = _estado_verificado_en_mp(pago, payment_id)
+    if estado_mp == "approved":
         pago.estado = "aprobado"
-        if hasattr(pago, "fecha_pago") and not pago.fecha_pago:
-            pago.fecha_pago = timezone.now()
-    elif mp_status == "pending" or resultado == "pendiente":
-        pago.estado = "pendiente"
-    else:
-        pago.estado = "rechazado"
-
+        pago.mp_payment_id = payment_id
+        pago.fecha_pago = pago.fecha_pago or timezone.now()
+    elif estado_mp in ("rejected", "cancelled"):
+        pago.estado = "rechazado" if estado_mp == "rejected" else "cancelado"
+        pago.mp_payment_id = payment_id
+    elif pago.estado != "aprobado":
+        pago.estado = "pendiente"  # a la espera de la confirmación de Mercado Pago
     pago.save()
-    return render(request, "pagos/resultado_pago.html", {"pago": pago})
+    return render(request, "pagos/resultado_pago.html", {"pago": pago, "cuota": pago})
 
 @login_required(login_url="login_afiliado")
 def mis_cuotas(request):
     perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
-    if "usuario" in [f.name for f in PagoCuota._meta.fields]:
-        cuotas = PagoCuota.objects.filter(usuario=request.user)
-    elif perfil:
-        cuotas = PagoCuota.objects.filter(institucion__iexact=perfil.institucion)
-    else:
-        cuotas = PagoCuota.objects.filter(email__iexact=request.user.email or "")
+    cuotas = PagoCuota.objects.filter(afiliado=perfil) if perfil else PagoCuota.objects.none()
 
     return render(
         request,
         "pagos/mis_cuotas.html",
-        {"perfil": perfil, "cuotas": cuotas.order_by("-id")},
+        {"perfil": perfil, "cuotas": cuotas},
     )
 
 @user_passes_test(_es_admin, login_url="login_admin")

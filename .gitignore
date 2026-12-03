@@ -1,19 +1,19 @@
-# Entorno virtual
-venv_ceped/
-env/
-venv/
 .env
-
-# Archivos compilados de Python
+.env.*
+!.env.example
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+staticfiles/
+backups/
+dist/
+*.dump
+*.sqlite3
 
-# Base de datos local (opcional, si no quieres subir tus registros locales)
-db.sqlite3
+# Base de datos de la ejecución local sin Docker
+db_local.sqlite3
 
-# Archivos subidos por usuarios / Media local
+# Archivos subidos por usuarios
 media/
-
-# Configuraciones del editor
 .vscode/
 .idea/

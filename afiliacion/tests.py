@@ -1,3 +1,115 @@
 from django.test import TestCase
+from django.urls import reverse
 
-# Create your tests here.
+from afiliacion.models import PerfilAfiliado, SolicitudAfiliacion
+from cuentas.models import Usuario
+from inicio.testing import entorno_de_pruebas
+
+SOLICITUD = {
+    "institucion": "Instituto Prueba", "cuit": "30-12345678-9", "entidad_propietaria": "Asoc. Prueba",
+    "provincia": "Salta", "localidad": "Salta", "email": "Contacto@Prueba.org",
+    "telefono": "3874000000", "responsable_contacto": "Ana Pérez, Directora",
+    "motivo": "ASOCIAR", "mensaje": "Hola",
+}
+
+
+def crear_solicitud(**extra):
+    datos = {**SOLICITUD, "email": "contacto@prueba.org"}
+    datos.update(extra)
+    return SolicitudAfiliacion.objects.create(**datos)
+
+
+@entorno_de_pruebas
+class SolicitudTests(TestCase):
+    def test_formulario_publico_registra_la_solicitud(self):
+        respuesta = self.client.post(reverse("solicitar_afiliacion"), SOLICITUD)
+        self.assertEqual(respuesta.status_code, 302)
+        solicitud = SolicitudAfiliacion.objects.get()
+        self.assertEqual(solicitud.estado, "pendiente")
+
+    def test_formulario_incompleto_no_guarda(self):
+        respuesta = self.client.post(reverse("solicitar_afiliacion"), {**SOLICITUD, "institucion": ""})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(SolicitudAfiliacion.objects.count(), 0)
+
+    def test_correo_invalido_no_guarda(self):
+        self.client.post(reverse("solicitar_afiliacion"), {**SOLICITUD, "email": "no-es-correo"})
+        self.assertEqual(SolicitudAfiliacion.objects.count(), 0)
+
+
+@entorno_de_pruebas
+class GestionSolicitudesTests(TestCase):
+    def setUp(self):
+        self.admin = Usuario.objects.create_superuser("admin", "admin@ceped.org.ar", "Clave-segura-123")
+        self.solicitud = crear_solicitud()
+
+    def test_gestion_requiere_administrador(self):
+        respuesta = self.client.get(reverse("gestion_solicitudes"))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn(reverse("login_admin"), respuesta.url)
+
+    def test_aprobar_crea_usuario_con_clave_aleatoria_y_perfil(self):
+        self.client.force_login(self.admin)
+        self.client.post(reverse("aprobar_solicitud", args=[self.solicitud.pk]))
+        self.solicitud.refresh_from_db()
+        self.assertEqual(self.solicitud.estado, "aprobada")
+        usuario = Usuario.objects.get(email="contacto@prueba.org")
+        self.assertTrue(usuario.is_active)
+        self.assertEqual(usuario.estado, "aprobado")
+        self.assertFalse(usuario.check_password("30123456789"))  # no usa el CUIT como clave
+        self.assertFalse(usuario.check_password("ceped2026"))
+        self.assertTrue(PerfilAfiliado.objects.filter(usuario=usuario).exists())
+
+    def test_aprobar_dos_veces_no_duplica(self):
+        self.client.force_login(self.admin)
+        for _ in range(2):
+            self.client.post(reverse("aprobar_solicitud", args=[self.solicitud.pk]))
+        self.assertEqual(PerfilAfiliado.objects.count(), 1)
+
+    def test_aprobar_por_get_no_cambia_nada(self):
+        self.client.force_login(self.admin)
+        self.client.get(reverse("aprobar_solicitud", args=[self.solicitud.pk]))
+        self.solicitud.refresh_from_db()
+        self.assertEqual(self.solicitud.estado, "pendiente")
+
+    def test_rechazar(self):
+        self.client.force_login(self.admin)
+        self.client.post(reverse("rechazar_solicitud", args=[self.solicitud.pk]))
+        self.solicitud.refresh_from_db()
+        self.assertEqual(self.solicitud.estado, "rechazada")
+        self.assertFalse(Usuario.objects.filter(email="contacto@prueba.org").exists())
+
+
+@entorno_de_pruebas
+class AccesoAfiliadoTests(TestCase):
+    def setUp(self):
+        self.usuario = Usuario.objects.create_user(
+            "inst@prueba.org", "inst@prueba.org", "Clave-segura-123", is_active=True, estado="aprobado"
+        )
+        PerfilAfiliado.objects.create(usuario=self.usuario, institucion="Instituto Prueba")
+
+    def test_login_correcto_lleva_al_panel(self):
+        respuesta = self.client.post(reverse("login_afiliado"), {"usuario": "inst@prueba.org", "password": "Clave-segura-123"})
+        self.assertRedirects(respuesta, reverse("panel_afiliado"))
+
+    def test_login_incorrecto_muestra_error(self):
+        respuesta = self.client.post(reverse("login_afiliado"), {"usuario": "inst@prueba.org", "password": "mala"})
+        self.assertContains(respuesta, "incorrectos")
+
+    def test_el_panel_requiere_sesion(self):
+        self.assertEqual(self.client.get(reverse("panel_afiliado")).status_code, 302)
+
+    def test_el_panel_muestra_la_institucion(self):
+        self.client.force_login(self.usuario)
+        self.assertContains(self.client.get(reverse("panel_afiliado")), "Instituto Prueba")
+
+    def test_bloqueo_tras_cinco_intentos_fallidos(self):
+        for _ in range(5):
+            self.client.post(reverse("login_afiliado"), {"usuario": "inst@prueba.org", "password": "mala"})
+        respuesta = self.client.post(reverse("login_afiliado"), {"usuario": "inst@prueba.org", "password": "Clave-segura-123"})
+        self.assertEqual(respuesta.status_code, 429)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_un_afiliado_no_entra_al_panel_interno(self):
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.get(reverse("inicio:home")).status_code, 403)

@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.crypto import get_random_string
 from .forms import SolicitudAfiliacionForm
 from .models import PerfilAfiliado, SolicitudAfiliacion
 from pagos.models import PagoCuota
@@ -77,14 +78,18 @@ def aprobar_solicitud(request, pk):
         solicitud.procesado = True
         solicitud.save()
 
-        usuario, creado = User.objects.get_or_create(
-            username=solicitud.email,
-            defaults={"email": solicitud.email},
-        )
-        if creado:
-            clave_inicial = (solicitud.cuit or "").replace("-", "").strip() or "ceped2026"
-            usuario.set_password(clave_inicial)
-            usuario.save()
+        correo = solicitud.email.strip().lower()
+        usuario = User.objects.filter(email__iexact=correo).first()
+        clave_temporal = None
+        if usuario is None:
+            clave_temporal = get_random_string(12)
+            usuario = User.objects.create_user(
+                username=correo,
+                email=correo,
+                password=clave_temporal,
+                is_active=True,
+                estado="aprobado",
+            )
 
         PerfilAfiliado.objects.get_or_create(
             usuario=usuario,
@@ -95,10 +100,10 @@ def aprobar_solicitud(request, pk):
             },
         )
 
-        messages.success(
-            request,
-            f"Solicitud de {solicitud.institucion} aprobada. Usuario habilitado: {usuario.username}.",
-        )
+        mensaje = f"Solicitud de {solicitud.institucion} aprobada. Usuario habilitado: {usuario.username}."
+        if clave_temporal:
+            mensaje += f" Contraseña temporal (entregarla al responsable): {clave_temporal}"
+        messages.success(request, mensaje)
     return redirect("gestion_solicitudes")
 
 @user_passes_test(_es_admin, login_url="login_admin")
