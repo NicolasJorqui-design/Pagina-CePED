@@ -1,12 +1,15 @@
 {% extends 'core/base.html' %}
+{% load static %}
 
 {% block title %}Solicitud de Afiliación - CePED{% endblock %}
 
 {% block content %}
-<section class="bg-light py-4 border-bottom">
+<link rel="stylesheet" href="{% static 'afiliacion/css/afiliados.css' %}">
+
+<section class="afiliacion-encabezado">
     <div class="container">
-        <h1 class="fw-bold text-ceped mb-1">Afiliación de Instituciones</h1>
-        <p class="text-muted mb-0">Suma tu centro de educación a distancia a la red provincial de CePED.</p>
+        <h1 class="afiliacion-titulo mb-1">Afiliación de Instituciones</h1>
+        <p class="afiliacion-subtitulo mb-0">Suma tu centro de educación a distancia a la red provincial de CePED.</p>
     </div>
 </section>
 
@@ -14,23 +17,23 @@
     <div class="row g-5">
         <!-- Requisitos e Información -->
         <div class="col-lg-5">
-            <div class="card border-0 bg-light p-4 shadow-sm h-100">
-                <h4 class="fw-bold text-ceped mb-3"><i class="bi bi-info-circle me-2"></i>Requisitos de Admisión</h4>
-                <p class="text-muted small">
-                    Para unirse a CePED, las instituciones interesadas deben presentar la documentación legal correspondiente 
+            <div class="card afiliacion-tarjeta-requisitos p-4 shadow-sm h-100">
+                <h4 class="afiliacion-titulo mb-3"><i class="bi bi-info-circle me-2"></i>Requisitos de Admisión</h4>
+                <p class="afiliacion-subtitulo small">
+                    Para unirse a CePED, las instituciones interesadas deben presentar la documentación legal correspondiente
                     y comprometerse con el objeto social de la entidad:
                 </p>
-                <ul class="list-unstyled text-muted small">
+                <ul class="list-unstyled afiliacion-subtitulo small">
                     <li class="mb-3 d-flex align-items-start">
-                        <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                        <i class="bi bi-check-circle-fill afiliacion-icono-check"></i>
                         <span><strong>Documentación legal:</strong> Acta de constitución y autorización oficial para operar como centro educativo.</span>
                     </li>
                     <li class="mb-3 d-flex align-items-start">
-                        <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                        <i class="bi bi-check-circle-fill afiliacion-icono-check"></i>
                         <span><strong>Compromiso institucional:</strong> Aceptación de los estatutos y participación activa en las actividades.</span>
                     </li>
                     <li class="mb-3 d-flex align-items-start">
-                        <i class="bi bi-check-circle-fill text-success me-2 mt-1"></i>
+                        <i class="bi bi-check-circle-fill afiliacion-icono-check"></i>
                         <span><strong>Aprobación:</strong> El alta de cada socio es evaluada y aprobada por la Asamblea General Ordinaria.</span>
                     </li>
                 </ul>
@@ -39,52 +42,76 @@
 
         <!-- Formulario -->
         <div class="col-lg-7">
-            <div class="card border-0 shadow-sm p-4">
-                <h3 class="fw-bold text-ceped mb-3">Formulario de Contacto y Solicitud</h3>
-                <p class="text-muted small mb-4">Completa los campos y el equipo se pondrá en contacto a la brevedad.</p>
+            <div class="card afiliacion-tarjeta shadow-sm p-4">
+                <h3 class="afiliacion-titulo mb-3">Formulario de Contacto y Solicitud</h3>
+                <p class="afiliacion-subtitulo small mb-4">Completa los campos y el equipo se pondrá en contacto a la brevedad.</p>
 
-                <form method="post" novalidate>
+                <form method="post" enctype="multipart/form-data" novalidate>
                     {% csrf_token %}
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Institución *</label>
+                            <label class="afiliacion-label form-label small">Institución *</label>
                             {{ form.institucion }}
+                            {{ form.institucion.errors }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Entidad Propietaria</label>
+                            <label class="afiliacion-label form-label small">CUIT</label>
+                            {{ form.cuit }}
+                            {{ form.cuit.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="afiliacion-label form-label small">Entidad Propietaria</label>
                             {{ form.entidad_propietaria }}
+                            {{ form.entidad_propietaria.errors }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Provincia *</label>
+                            <label class="afiliacion-label form-label small">Provincia *</label>
                             {{ form.provincia }}
+                            {{ form.provincia.errors }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Localidad *</label>
+                            <label class="afiliacion-label form-label small">Localidad *</label>
                             {{ form.localidad }}
+                            {{ form.localidad.errors }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Email *</label>
+                            <label class="afiliacion-label form-label small">Email *</label>
                             {{ form.email }}
+                            {{ form.email.errors }}
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Teléfono *</label>
+                            <label class="afiliacion-label form-label small">Teléfono *</label>
                             {{ form.telefono }}
+                            {{ form.telefono.errors }}
                         </div>
-                        <div class="col-12">
-                            <label class="form-label fw-semibold small">Responsable de contacto y cargo *</label>
+                        <div class="col-md-6">
+                            <label class="afiliacion-label form-label small">Responsable de contacto y cargo *</label>
                             {{ form.responsable_contacto }}
+                            {{ form.responsable_contacto.errors }}
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">Motivo de la consulta *</label>
+                            <label class="afiliacion-label form-label small">Motivo de la consulta *</label>
                             {{ form.motivo }}
+                            {{ form.motivo.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="afiliacion-label form-label small">Documentación Legal</label>
+                            {{ form.documentacion }}
+                            {{ form.documentacion.errors }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="afiliacion-label form-label small">Imagen Institucional</label>
+                            {{ form.imagen }}
+                            {{ form.imagen.errors }}
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold small">Mensaje / Consulta</label>
+                            <label class="afiliacion-label form-label small">Mensaje / Consulta</label>
                             {{ form.mensaje }}
+                            {{ form.mensaje.errors }}
                         </div>
                     </div>
                     <div class="mt-4 text-end">
-                        <button type="submit" class="btn btn-ceped btn-lg px-4 rounded-pill">Enviar Solicitud</button>
+                        <button type="submit" class="btn afiliacion-btn-enviar">Enviar Solicitud</button>
                     </div>
                 </form>
             </div>

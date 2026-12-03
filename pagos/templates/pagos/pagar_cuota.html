@@ -1,7 +1,7 @@
 {% extends 'core/base.html' %}
 {% load static %}
 
-{% block title %}Pago de Cuota Mensual - CePED{% endblock %}
+{% block title %}Pagar Cuota - CePED{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{% static 'pagos/css/pagos.css' %}">
@@ -9,28 +9,43 @@
 <section class="pagos-seccion py-5">
     <div class="container">
         <div class="row justify-content-center">
-            <div class="col-md-6">
-                <div class="pagos-tarjeta shadow-sm p-4">
-                    <h1 class="pagos-titulo h3 mb-2">Pago de Cuota Mensual</h1>
-                    <p class="pagos-subtitulo small mb-4">
-                        Monto vigente de la cuota: <span class="pagos-monto-destacado">${{ monto }} ARS</span>
-                    </p>
+            <div class="col-lg-6">
+                <div class="card pagos-tarjeta p-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h1 class="pagos-titulo h3 mb-0">Pago de Cuota Mensual</h1>
+                        <a href="{% url 'mis_cuotas' %}" class="btn pagos-btn-secundario btn-sm">Mis cuotas</a>
+                    </div>
 
-                    <form method="post">
+                    {% if perfil %}
+                        <p class="pagos-subtitulo small mb-4">
+                            Institución: <strong>{{ perfil.institucion }}</strong>
+                            {% if perfil.cuit %} · CUIT: <strong>{{ perfil.cuit }}</strong>{% endif %}
+                        </p>
+                    {% endif %}
+
+                    <form method="post" novalidate>
                         {% csrf_token %}
-                        <div class="mb-3">
-                            <label class="pagos-label form-label">Nombre de la Institución</label>
-                            <input type="text" name="institucion" value="{{ institucion_inicial }}" class="pagos-input form-control" required>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label pagos-label small">Mes *</label>
+                                {{ form.mes }}
+                                {{ form.mes.errors }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label pagos-label small">Año *</label>
+                                {{ form.anio }}
+                                {{ form.anio.errors }}
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label pagos-label small">Monto (ARS) *</label>
+                                {{ form.monto }}
+                                {{ form.monto.errors }}
+                            </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="pagos-label form-label">Correo Electrónico</label>
-                            <input type="email" name="email" value="{{ email_inicial }}" class="pagos-input form-control" required>
+
+                        <div class="mt-4 d-flex justify-content-end gap-2">
+                            <button type="submit" class="btn pagos-btn-primario px-4">Pagar con Mercado Pago</button>
                         </div>
-                        <div class="mb-4">
-                            <label class="pagos-label form-label">Período (AAAA-MM)</label>
-                            <input type="text" name="periodo" value="{{ periodo_actual }}" class="pagos-input form-control" required>
-                        </div>
-                        <button type="submit" class="pagos-btn-primario btn w-100">Pagar con Mercado Pago</button>
                     </form>
                 </div>
             </div>

@@ -1,22 +1,37 @@
 {% extends 'core/base.html' %}
 {% load static %}
 
-{% block title %}Estado del Pago - CePED{% endblock %}
+{% block title %}Resultado del Pago - CePED{% endblock %}
 
 {% block content %}
 <link rel="stylesheet" href="{% static 'pagos/css/pagos.css' %}">
 
-<section class="pagos-seccion py-5 text-center">
+<section class="pagos-seccion py-5">
     <div class="container">
-        <div class="pagos-tarjeta pagos-resultado-caja shadow-sm p-5 mx-auto">
-            <h1 class="pagos-titulo h3 mb-4">Estado de la Cuota</h1>
-            <p class="pagos-dato mb-2"><strong>Institución:</strong> {{ pago.institucion }}</p>
-            <p class="pagos-dato mb-2"><strong>Período:</strong> {{ pago.periodo }}</p>
-            <p class="mb-4">
-                <strong>Estado:</strong>
-                <span class="pagos-estado-badge">{{ pago.get_estado_display }}</span>
+        <div class="card pagos-tarjeta pagos-resultado-caja mx-auto p-4">
+            <h1 class="pagos-titulo h4 mb-3">Comprobante de Cuota</h1>
+            <p class="pagos-dato"><strong>Institución:</strong> {{ cuota.afiliado.institucion }}</p>
+            <p class="pagos-dato"><strong>Período:</strong> {{ cuota.get_mes_display }} / {{ cuota.anio }}</p>
+            <p class="pagos-dato">
+                <strong>Monto:</strong>
+                <span class="pagos-monto-destacado">${{ cuota.monto }}</span>
             </p>
-            <a href="{% url 'pagar_cuota' %}" class="pagos-btn-secundario btn px-4">Volver a Cuotas</a>
+            <p class="pagos-dato"><strong>Medio de pago:</strong> {{ cuota.medio_pago }}</p>
+            <p class="pagos-dato">
+                <strong>Estado:</strong>
+                <span class="pagos-estado-badge">{{ cuota.get_estado_display }}</span>
+            </p>
+            {% if cuota.mp_payment_id %}
+                <p class="pagos-dato"><strong>ID Operación MP:</strong> {{ cuota.mp_payment_id }}</p>
+            {% endif %}
+            {% if cuota.fecha_pago %}
+                <p class="pagos-dato"><strong>Fecha de acreditación:</strong> {{ cuota.fecha_pago|date:"d/m/Y H:i" }}</p>
+            {% endif %}
+
+            <div class="mt-4 d-flex flex-wrap gap-2">
+                <a href="{% url 'mis_cuotas' %}" class="btn pagos-btn-primario">Ver Historial de Cuotas</a>
+                <a href="{% url 'panel_afiliado' %}" class="btn pagos-btn-secundario">Volver al Panel</a>
+            </div>
         </div>
     </div>
 </section>

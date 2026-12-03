@@ -1,78 +1,401 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap');
+
 :root {
-    --ceped-dorado: #C5A059;
-    --ceped-dorado-oscuro: #9A7B3E;
-    --ceped-dorado-claro: #F4EAD3;
-    --ceped-blanco: #FFFFFF;
-    --ceped-gris-suave: #F8F9FA;
-    --ceped-texto: #300477;
+    /* Colores base del manual CePED */
+    --ceped-azul-base: rgb(41, 61, 85);      /* #293d55 */
+    --ceped-azul-oscuro: rgb(24, 38, 56);    /* #182638 */
+    --ceped-azul-brillo: rgb(74, 112, 156);  /* #4a709c */
+    --ceped-azul-metal: rgb(118, 162, 212);  /* #76a2d4 */
+
+    --ceped-dorado-base: rgb(210, 174, 109); /* #d2ae6d */
+    --ceped-dorado-oscuro: rgb(166, 130, 66);/* #a68242 */
+    --ceped-dorado-brillo: rgb(238, 208, 148);/* #eed094 */
+    --ceped-dorado-claro: #f7eed9;
+
+    --ceped-blanco: #ffffff;
+    --ceped-blanco-suave: #f9fafc;
+    --ceped-gris-suave: #f3f6fa;
+    --ceped-texto: rgb(27, 41, 58);
+
+    /* Gradientes metalizados / brillantes por rama */
+    --ceped-gradiente-azul: linear-gradient(
+        135deg,
+        var(--ceped-azul-oscuro) 0%,
+        var(--ceped-azul-base) 42%,
+        var(--ceped-azul-brillo) 76%,
+        var(--ceped-azul-metal) 100%
+    );
+
+    --ceped-gradiente-azul-suave: linear-gradient(
+        135deg,
+        var(--ceped-blanco) 0%,
+        #eef3f9 55%,
+        #e2ebf5 100%
+    );
+
+    --ceped-gradiente-dorado: linear-gradient(
+        135deg,
+        var(--ceped-dorado-oscuro) 0%,
+        var(--ceped-dorado-base) 48%,
+        var(--ceped-dorado-brillo) 85%,
+        var(--ceped-dorado-base) 100%
+    );
+
+    --ceped-gradiente-dorado-suave: linear-gradient(
+        135deg,
+        #fffdf9 0%,
+        var(--ceped-dorado-claro) 60%,
+        #efe0be 100%
+    );
+
+    --ceped-gradiente-hero: linear-gradient(
+        125deg,
+        #ffffff 0%,
+        #f2f6fb 52%,
+        #fbf5e6 100%
+    );
 }
 
 body {
-    background-color: var(--ceped-blanco);
+    font-family: 'Montserrat', 'Segoe UI', sans-serif;
+    background-color: var(--ceped-blanco-suave);
     color: var(--ceped-texto);
 }
 
-/* Modificaciones de la Barra de Navegación */
+/* Tipografía y colores institucionales */
+.text-ceped {
+    background: var(--ceped-gradiente-azul);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.bg-ceped {
+    background: var(--ceped-gradiente-azul) !important;
+    color: var(--ceped-blanco) !important;
+}
+
 .navbar {
-    background-color: var(--ceped-blanco) !important;
-    border-bottom: 2px solid var(--ceped-dorado);
+    background: linear-gradient(180deg, #ffffff 0%, #f6f8fc 100%);
+    border-bottom: 2px solid var(--ceped-dorado-base);
+    box-shadow: 0 4px 16px rgba(41, 61, 85, 0.08);
 }
 
 .navbar-brand {
-    font-size: 1.75rem;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: 0.6px;
 }
 
-.text-ceped {
-    color: var(--ceped-dorado-oscuro) !important;
+.nav-link {
+    color: var(--ceped-azul-base);
+    font-weight: 600;
+    transition: color 0.2s ease, transform 0.2s ease;
 }
 
-/* Botones con estilo dorado */
+.nav-link:hover,
+.nav-link:focus {
+    color: var(--ceped-azul-brillo);
+}
+
+/* Logos institucionales CePED */
+.navbar-logo-ceped {
+    height: 42px;
+    width: auto;
+    object-fit: contain;
+}
+
+.hero-logo-ceped {
+    max-width: 100%;
+    max-height: 230px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 18px rgba(41, 61, 85, 0.14));
+}
+
+/* Botones con acabado brillante */
 .btn-ceped {
-    background-color: var(--ceped-dorado);
+    background: var(--ceped-gradiente-azul);
+    background-size: 160% 160%;
     color: var(--ceped-blanco);
-    border: 1px solid var(--ceped-dorado);
+    border: 1px solid var(--ceped-azul-brillo);
+    box-shadow: 0 4px 12px rgba(41, 61, 85, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     transition: all 0.3s ease;
 }
 
 .btn-ceped:hover {
-    background-color: var(--ceped-dorado-oscuro);
+    background-position: right center;
     color: var(--ceped-blanco);
+    border-color: var(--ceped-azul-metal);
+    box-shadow: 0 6px 18px rgba(74, 112, 156, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transform: translateY(-1px);
 }
 
 .btn-outline-ceped {
-    border: 2px solid var(--ceped-dorado);
-    color: var(--ceped-dorado-oscuro);
-    background-color: transparent;
+    background: var(--ceped-blanco);
+    color: var(--ceped-azul-base);
+    border: 1.5px solid var(--ceped-dorado-base);
+    box-shadow: 0 2px 8px rgba(210, 174, 109, 0.15);
+    transition: all 0.3s ease;
 }
 
 .btn-outline-ceped:hover {
-    background-color: var(--ceped-dorado);
-    color: var(--ceped-blanco);
+    background: var(--ceped-gradiente-dorado);
+    color: var(--ceped-azul-oscuro);
+    border-color: var(--ceped-dorado-brillo);
+    font-weight: 600;
 }
 
-/* Hero Banner Institucional */
+.btn-asociar-centro {
+    background: var(--ceped-gradiente-dorado);
+    color: var(--ceped-azul-oscuro) !important;
+    border: 1px solid var(--ceped-dorado-brillo);
+    font-weight: 700;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+    border-radius: 50rem;
+    box-shadow: 0 4px 12px rgba(210, 174, 109, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.btn-asociar-centro:hover {
+    color: var(--ceped-azul-oscuro) !important;
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+}
+
+@media (min-width: 992px) {
+    .btn-asociar-centro {
+        margin-left: 1rem;
+    }
+}
+
+/* Hero Banner y secciones core */
 .hero-banner {
-    background: linear-gradient(135deg, #FFFFFF 0%, var(--ceped-dorado-claro) 100%);
+    background: var(--ceped-gradiente-hero);
+    border-bottom: 2px solid var(--ceped-dorado-claro);
+}
+
+.hero-badge {
+    background: var(--ceped-gradiente-dorado);
+    color: var(--ceped-azul-oscuro);
+    padding: 0.5rem 1rem;
+    border-radius: 50rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(210, 174, 109, 0.25);
+}
+
+.hero-titulo {
+    background: var(--ceped-gradiente-azul);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 800;
+}
+
+.hero-descripcion {
     color: var(--ceped-texto);
-    border-bottom: 3px solid var(--ceped-dorado);
+    opacity: 0.88;
+}
+
+.core-seccion-suave,
+.core-encabezado-pagina {
+    background: var(--ceped-gradiente-azul-suave);
+    border-top: 1px solid rgba(74, 112, 156, 0.18);
+    border-bottom: 1px solid rgba(210, 174, 109, 0.35);
+}
+
+.core-encabezado-pagina {
+    padding-top: 1.75rem;
+    padding-bottom: 1.75rem;
+}
+
+.core-titulo-principal {
+    color: var(--ceped-azul-base);
+    font-weight: 700;
+}
+
+.core-subtitulo {
+    color: var(--ceped-texto);
+    opacity: 0.8;
+}
+
+.core-icono-destacado {
+    font-size: 2.5rem;
+    background: var(--ceped-gradiente-dorado);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin-bottom: 0.75rem;
 }
 
 /* Tarjetas */
+.core-tarjeta,
 .card-dorada {
-    border: 1px solid var(--ceped-dorado-claro);
-    background-color: var(--ceped-blanco);
-    transition: transform 0.2s;
+    background: linear-gradient(180deg, var(--ceped-blanco) 0%, var(--ceped-blanco-suave) 100%);
+    border: 1px solid rgba(210, 174, 109, 0.45);
+    border-top: 3px solid var(--ceped-dorado-base);
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(41, 61, 85, 0.06);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
+.core-tarjeta:hover,
 .card-dorada:hover {
-    border-color: var(--ceped-dorado);
+    border-color: var(--ceped-azul-brillo);
+    border-top-color: var(--ceped-dorado-brillo);
+    box-shadow: 0 10px 24px rgba(41, 61, 85, 0.12);
     transform: translateY(-4px);
 }
 
-/* Footer elegante */
-footer {
-    background-color: #a49ebb86;
+.core-noticia-img {
+    height: 200px;
+    width: 100%;
+    object-fit: cover;
+}
+
+.core-noticia-placeholder {
+    height: 200px;
+    background: var(--ceped-gradiente-azul-suave);
+    color: var(--ceped-azul-brillo);
+    border-bottom: 1px solid rgba(210, 174, 109, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.core-noticia-titulo {
+    color: var(--ceped-azul-base);
+    font-weight: 700;
+}
+
+.core-noticia-pie {
+    border-top: 1px solid rgba(210, 174, 109, 0.35);
+    padding-top: 0.75rem;
+}
+
+/* Acordeón FAQ */
+.faq-item {
+    background: var(--ceped-blanco);
+    border: 1px solid rgba(210, 174, 109, 0.45);
+    border-radius: 10px;
+    margin-bottom: 1rem;
+    overflow: hidden;
+}
+
+.faq-boton {
+    color: var(--ceped-azul-base);
+    font-weight: 700;
+    background: var(--ceped-blanco);
+}
+
+.faq-boton:not(.collapsed) {
+    background: var(--ceped-gradiente-dorado-suave);
+    color: var(--ceped-azul-oscuro);
+    box-shadow: none;
+}
+
+.faq-boton:focus {
+    border-color: var(--ceped-azul-brillo);
+    box-shadow: 0 0 0 0.2rem rgba(74, 112, 156, 0.22);
+}
+
+.faq-cuerpo {
+    color: var(--ceped-texto);
+    opacity: 0.9;
+}
+
+/* CTA y listas */
+.core-cta-caja {
+    background: var(--ceped-gradiente-azul);
     color: var(--ceped-blanco);
-    border-top: 4px solid var(--ceped-dorado);
+    border: 1px solid var(--ceped-dorado-base);
+    border-radius: 14px;
+    padding: 2rem;
+    text-align: center;
+    box-shadow: 0 10px 24px rgba(41, 61, 85, 0.18);
+}
+
+.core-cta-titulo {
+    color: var(--ceped-dorado-brillo);
+    font-weight: 700;
+}
+
+.core-cta-texto {
+    color: var(--ceped-blanco);
+    opacity: 0.94;
+}
+
+.core-cta-btn {
+    background: var(--ceped-gradiente-dorado);
+    color: var(--ceped-azul-oscuro);
+    font-weight: 700;
+    padding: 0.65rem 1.85rem;
+    border-radius: 50rem;
+    border: 1px solid var(--ceped-dorado-brillo);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transition: all 0.25s ease;
+}
+
+.core-cta-btn:hover {
+    color: var(--ceped-azul-oscuro);
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+}
+
+.core-lista-item {
+    border: 0;
+    padding-left: 0;
+    color: var(--ceped-texto);
+    background-color: transparent;
+}
+
+/* Footer Institucional */
+footer {
+    background: var(--ceped-gradiente-azul);
+    color: var(--ceped-blanco);
+    border-top: 4px solid var(--ceped-dorado-base);
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+}
+
+.footer-titulo {
+    color: var(--ceped-dorado-brillo);
+    font-weight: 700;
+}
+
+.footer-texto {
+    color: var(--ceped-blanco);
+    opacity: 0.88;
+}
+
+.footer-link {
+    color: var(--ceped-blanco);
+    opacity: 0.88;
+    text-decoration: none;
+    transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.footer-link:hover {
+    color: var(--ceped-dorado-brillo);
+    opacity: 1;
+    text-decoration: underline;
+}
+
+.footer-item {
+    margin-bottom: 0.35rem;
+}
+
+.footer-separador {
+    border-color: var(--ceped-dorado-base);
+    opacity: 0.35;
+    margin-top: 2.25rem;
+    margin-bottom: 2.25rem;
+}
+
+.footer-copy {
+    color: var(--ceped-blanco);
+    opacity: 0.85;
+    text-align: center;
+    margin-bottom: 0;
 }

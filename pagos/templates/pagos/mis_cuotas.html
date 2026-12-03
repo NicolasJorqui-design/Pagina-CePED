@@ -1,0 +1,60 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Mis Cuotas - CePED{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'pagos/css/pagos.css' %}">
+
+<section class="pagos-seccion py-5">
+    <div class="container">
+        <div class="card pagos-tarjeta p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <h1 class="pagos-titulo h3 mb-1">Mis Cuotas</h1>
+                    <p class="pagos-subtitulo small mb-0">
+                        {% if perfil %}{{ perfil.institucion }}{% else %}{{ request.user.username }}{% endif %}
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{% url 'pagar_cuota' %}" class="btn pagos-btn-primario">Pagar Cuota</a>
+                    <a href="{% url 'panel_afiliado' %}" class="btn pagos-btn-secundario">Mi Panel</a>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Período</th>
+                            <th>Monto</th>
+                            <th>Medio</th>
+                            <th>Estado</th>
+                            <th>Fecha Acreditación</th>
+                            <th>ID Pago MP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cuota in cuotas %}
+                        <tr>
+                            <td><strong>{{ cuota.get_mes_display }} / {{ cuota.anio }}</strong></td>
+                            <td class="pagos-monto-destacado">${{ cuota.monto }}</td>
+                            <td>{{ cuota.medio_pago }}</td>
+                            <td><span class="pagos-estado-badge">{{ cuota.get_estado_display }}</span></td>
+                            <td>{% if cuota.fecha_pago %}{{ cuota.fecha_pago|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
+                            <td>{{ cuota.mp_payment_id|default:"-" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center pagos-subtitulo py-4">
+                                Todavía no tenés cuotas registradas.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,22 +1,27 @@
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.shortcuts import get_object_or_404, redirect, render
 from .forms import SolicitudAfiliacionForm
-from .models import PerfilAfiliado
+from .models import PerfilAfiliado, SolicitudAfiliacion
+from pagos.models import PagoCuota
+
+User = get_user_model()
 
 def solicitar_afiliacion(request):
-    if request.method == 'POST':
-        form = SolicitudAfiliacionForm(request.POST)
+    if request.method == "POST":
+        form = SolicitudAfiliacionForm(request.POST, request.FILES)
         if form.is_valid():
             form.save()
-            messages.success(request, '¡Tu solicitud ha sido enviada con éxito! La comisión analizará tus datos.')
-            return redirect('inicio')
+            messages.success(
+                request,
+                "¡Tu solicitud ha sido enviada con éxito! La comisión analizará tus datos.",
+            )
+            return redirect("inicio")
     else:
         form = SolicitudAfiliacionForm()
 
-    # Asegúrate de que la ruta aquí sea 'afiliacion/solicitar.html'
-    return render(request, 'afiliacion/solicitar.html', {'form': form})
+    return render(request, "afiliacion/solicitar.html", {"form": form})
 
 def login_afiliado(request):
     if request.user.is_authenticated:
@@ -45,4 +50,63 @@ def logout_afiliado(request):
 @login_required(login_url="login_afiliado")
 def panel_afiliado(request):
     perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
-    return render(request, "afiliacion/panel_afiliado.html", {"perfil": perfil})
+    cuotas = PagoCuota.objects.filter(afiliado=perfil)[:5] if perfil else []
+    return render(
+        request,
+        "afiliacion/panel_afiliado.html",
+        {"perfil": perfil, "cuotas": cuotas},
+    )
+
+def _es_admin(user):
+    return user.is_authenticated and user.is_staff
+
+@user_passes_test(_es_admin, login_url="login_admin")
+def gestion_solicitudes(request):
+    solicitudes = SolicitudAfiliacion.objects.all()
+    return render(
+        request,
+        "afiliacion/gestion_solicitudes.html",
+        {"solicitudes": solicitudes},
+    )
+
+@user_passes_test(_es_admin, login_url="login_admin")
+def aprobar_solicitud(request, pk):
+    solicitud = get_object_or_404(SolicitudAfiliacion, pk=pk)
+    if request.method == "POST":
+        solicitud.estado = "aprobada"
+        solicitud.procesado = True
+        solicitud.save()
+
+        usuario, creado = User.objects.get_or_create(
+            username=solicitud.email,
+            defaults={"email": solicitud.email},
+        )
+        if creado:
+            clave_inicial = (solicitud.cuit or "").replace("-", "").strip() or "ceped2026"
+            usuario.set_password(clave_inicial)
+            usuario.save()
+
+        PerfilAfiliado.objects.get_or_create(
+            usuario=usuario,
+            defaults={
+                "institucion": solicitud.institucion,
+                "cuit": solicitud.cuit,
+                "estado": "activo",
+            },
+        )
+
+        messages.success(
+            request,
+            f"Solicitud de {solicitud.institucion} aprobada. Usuario habilitado: {usuario.username}.",
+        )
+    return redirect("gestion_solicitudes")
+
+@user_passes_test(_es_admin, login_url="login_admin")
+def rechazar_solicitud(request, pk):
+    solicitud = get_object_or_404(SolicitudAfiliacion, pk=pk)
+    if request.method == "POST":
+        solicitud.estado = "rechazada"
+        solicitud.procesado = True
+        solicitud.save()
+        messages.warning(request, f"Solicitud de {solicitud.institucion} rechazada.")
+    return redirect("gestion_solicitudes")

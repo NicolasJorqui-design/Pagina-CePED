@@ -1,77 +1,154 @@
 .afiliacion-seccion {
-    background-color: var(--ceped-gris-suave);
+    background: var(--ceped-gradiente-azul-suave);
     min-height: 70vh;
 }
 
 .afiliacion-tarjeta {
-    background-color: var(--ceped-blanco);
-    border: 1px solid var(--ceped-dorado-claro);
-    border-top: 4px solid var(--ceped-dorado);
-    border-radius: 10px;
+    background: linear-gradient(180deg, var(--ceped-blanco) 0%, var(--ceped-blanco-suave) 100%);
+    border: 1px solid rgba(210, 174, 109, 0.45);
+    border-top: 4px solid var(--ceped-dorado-base);
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(41, 61, 85, 0.08);
 }
 
 .afiliacion-titulo {
-    color: var(--ceped-dorado-oscuro);
-    font-weight: 700;
+    background: var(--ceped-gradiente-azul);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-weight: 800;
 }
 
 .afiliacion-subtitulo {
     color: var(--ceped-texto);
-    opacity: 0.75;
+    opacity: 0.8;
 }
 
 .afiliacion-label {
-    color: var(--ceped-texto);
+    color: var(--ceped-azul-base);
     font-weight: 600;
 }
 
 .afiliacion-input {
-    border: 1px solid var(--ceped-dorado-claro);
+    border: 1px solid rgba(74, 112, 156, 0.35);
     color: var(--ceped-texto);
     background-color: var(--ceped-blanco);
-    border-radius: 6px;
+    border-radius: 8px;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .afiliacion-input:focus {
-    border-color: var(--ceped-dorado);
+    border-color: var(--ceped-azul-brillo);
     color: var(--ceped-texto);
-    box-shadow: 0 0 0 0.2rem rgba(197, 160, 89, 0.25);
+    box-shadow: 0 0 0 0.2rem rgba(74, 112, 156, 0.22);
 }
 
 .afiliacion-btn-primario {
-    background-color: var(--ceped-dorado);
-    border: 1px solid var(--ceped-dorado);
+    background: var(--ceped-gradiente-azul);
+    background-size: 160% 160%;
+    border: 1px solid var(--ceped-azul-brillo);
     color: var(--ceped-blanco);
     font-weight: 700;
-    border-radius: 6px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(41, 61, 85, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     transition: all 0.3s ease;
 }
 
 .afiliacion-btn-primario:hover {
-    background-color: var(--ceped-dorado-oscuro);
-    border-color: var(--ceped-dorado-oscuro);
+    background-position: right center;
+    border-color: var(--ceped-azul-metal);
     color: var(--ceped-blanco);
+    transform: translateY(-1px);
 }
 
 .afiliacion-btn-secundario {
-    background-color: transparent;
-    border: 2px solid var(--ceped-dorado);
-    color: var(--ceped-dorado-oscuro);
+    background: var(--ceped-blanco);
+    border: 1.5px solid var(--ceped-dorado-base);
+    color: var(--ceped-azul-base);
     font-weight: 600;
-    border-radius: 6px;
+    border-radius: 8px;
     transition: all 0.3s ease;
 }
 
 .afiliacion-btn-secundario:hover {
-    background-color: var(--ceped-dorado);
-    color: var(--ceped-blanco);
+    background: var(--ceped-gradiente-dorado);
+    border-color: var(--ceped-dorado-brillo);
+    color: var(--ceped-azul-oscuro);
 }
 
 .afiliacion-badge {
     display: inline-block;
+    padding: 0.25rem 0.8rem;
+    border-radius: 999px;
+    background: var(--ceped-gradiente-dorado);
+    color: var(--ceped-azul-oscuro);
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(210, 174, 109, 0.25);
+}
+
+.afiliacion-tabla thead th {
+    color: var(--ceped-azul-base);
+    border-bottom: 2px solid var(--ceped-dorado-base);
+}
+
+.afiliacion-tabla td {
+    color: var(--ceped-texto);
+    vertical-align: middle;
+}
+
+.afiliacion-badge-aprobada {
+    display: inline-block;
     padding: 0.25rem 0.75rem;
     border-radius: 999px;
-    background-color: var(--ceped-dorado-claro);
-    color: var(--ceped-dorado-oscuro);
+    background: linear-gradient(135deg, #d8f3e4 0%, #b7e4c7 100%);
+    color: #0f5132;
     font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.afiliacion-badge-rechazada {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #fde2e4 0%, #f8c8cd 100%);
+    color: #842029;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.afiliacion-encabezado {
+    background: var(--ceped-gradiente-azul-suave);
+    border-bottom: 1px solid rgba(210, 174, 109, 0.4);
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+}
+
+.afiliacion-tarjeta-requisitos {
+    background: var(--ceped-gradiente-dorado-suave);
+    border: 1px solid rgba(210, 174, 109, 0.55);
+    border-top: 4px solid var(--ceped-dorado-base);
+    border-radius: 12px;
+}
+
+.afiliacion-icono-check {
+    color: var(--ceped-dorado-oscuro);
+    margin-right: 0.5rem;
+    margin-top: 0.15rem;
+}
+
+.afiliacion-btn-enviar {
+    background: var(--ceped-gradiente-dorado);
+    border: 1px solid var(--ceped-dorado-brillo);
+    color: var(--ceped-azul-oscuro);
+    font-weight: 700;
+    padding: 0.65rem 1.85rem;
+    border-radius: 50rem;
+    box-shadow: 0 4px 12px rgba(210, 174, 109, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    transition: all 0.3s ease;
+}
+
+.afiliacion-btn-enviar:hover {
+    color: var(--ceped-azul-oscuro);
+    filter: brightness(1.05);
+    transform: translateY(-1px);
 }

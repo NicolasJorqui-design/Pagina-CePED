@@ -22,11 +22,12 @@
             </div>
 
             {% if perfil and perfil.cuit %}
-                <p class="mb-3"><strong>CUIT:</strong> {{ perfil.cuit }}</p>
+                <p class="afiliacion-subtitulo mb-3"><strong class="afiliacion-label">CUIT:</strong> {{ perfil.cuit }}</p>
             {% endif %}
 
             <div class="d-flex flex-wrap gap-3 mt-4">
                 <a href="{% url 'pagar_cuota' %}" class="afiliacion-btn-primario btn px-4">Pagar Cuota Mensual</a>
+                <a href="{% url 'mis_cuotas' %}" class="afiliacion-btn-secundario btn px-4">Mis Cuotas Pagadas</a>
                 <a href="{% url 'logout_afiliado' %}" class="afiliacion-btn-secundario btn px-4">Cerrar Sesión</a>
             </div>
         </div>

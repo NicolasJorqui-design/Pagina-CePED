@@ -1,9 +1,15 @@
+from decimal import Decimal
 import mercadopago
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from afiliacion.models import PerfilAfiliado
 from .models import PagoCuota
+
+def _es_admin(user):
+    return user.is_authenticated and user.is_staff
 
 def _datos_iniciales_afiliado(request):
     institucion_inicial = ""
@@ -41,12 +47,17 @@ def pagar_cuota(request):
             messages.error(request, "Completá el nombre de la institución y el correo electrónico.")
             return render(request, "pagos/pagar_cuota.html", contexto)
 
-        pago = PagoCuota.objects.create(
-            institucion=institucion,
-            email=email,
-            periodo=periodo,
-            monto=settings.MP_CUOTA_MONTO,
-        )
+        datos_pago = {
+            "institucion": institucion,
+            "email": email,
+            "periodo": periodo,
+            "monto": settings.MP_CUOTA_MONTO,
+        }
+        # Si tu modelo PagoCuota tiene campo `usuario = ForeignKey(User, null=True, blank=True)`:
+        if "usuario" in [f.name for f in PagoCuota._meta.fields] and request.user.is_authenticated:
+            datos_pago["usuario"] = request.user
+
+        pago = PagoCuota.objects.create(**datos_pago)
 
         sdk = mercadopago.SDK(settings.MP_ACCESS_TOKEN)
         base_url = request.build_absolute_uri("/")[:-1]
@@ -97,6 +108,8 @@ def resultado_pago(request):
 
     if mp_status == "approved" or resultado == "exito":
         pago.estado = "aprobado"
+        if hasattr(pago, "fecha_pago") and not pago.fecha_pago:
+            pago.fecha_pago = timezone.now()
     elif mp_status == "pending" or resultado == "pendiente":
         pago.estado = "pendiente"
     else:
@@ -104,3 +117,57 @@ def resultado_pago(request):
 
     pago.save()
     return render(request, "pagos/resultado_pago.html", {"pago": pago})
+
+@login_required(login_url="login_afiliado")
+def mis_cuotas(request):
+    perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
+    if "usuario" in [f.name for f in PagoCuota._meta.fields]:
+        cuotas = PagoCuota.objects.filter(usuario=request.user)
+    elif perfil:
+        cuotas = PagoCuota.objects.filter(institucion__iexact=perfil.institucion)
+    else:
+        cuotas = PagoCuota.objects.filter(email__iexact=request.user.email or "")
+
+    return render(
+        request,
+        "pagos/mis_cuotas.html",
+        {"perfil": perfil, "cuotas": cuotas.order_by("-id")},
+    )
+
+@user_passes_test(_es_admin, login_url="login_admin")
+def gestion_cuotas(request):
+    cuotas = PagoCuota.objects.select_related("afiliado", "afiliado__usuario").all()
+
+    estado = request.GET.get("estado", "").strip()
+    mes = request.GET.get("mes", "").strip()
+    anio = request.GET.get("anio", "").strip()
+    institucion = request.GET.get("institucion", "").strip()
+
+    if estado:
+        cuotas = cuotas.filter(estado=estado)
+    if mes.isdigit():
+        cuotas = cuotas.filter(mes=int(mes))
+    if anio.isdigit():
+        cuotas = cuotas.filter(anio=int(anio))
+    if institucion:
+        cuotas = cuotas.filter(afiliado__institucion__icontains=institucion)
+
+    total_aprobado = sum(
+        (c.monto for c in cuotas if c.estado == "aprobado"),
+        Decimal("0.00"),
+    )
+
+    return render(
+        request,
+        "pagos/gestion_cuotas.html",
+        {
+            "cuotas": cuotas,
+            "estado_filtro": estado,
+            "mes_filtro": mes,
+            "anio_filtro": anio,
+            "institucion_filtro": institucion,
+            "total_aprobado": total_aprobado,
+            "estados_choices": PagoCuota.ESTADOS_PAGO,
+            "meses_choices": PagoCuota.MESES_CHOICES,
+        },
+    )

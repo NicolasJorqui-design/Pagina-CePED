@@ -18,21 +18,59 @@
     <!-- Navegación Principal (Navbar estilo institucional) -->
     <nav class="navbar navbar-expand-lg">
         <div class="container">
-            <<a class="navbar-brand text-ceped" href="{% url 'inicio' %}">
-                <i class="bi bi-bank me-2"></i>CePED
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'inicio' %}">
+                <img src="{% static 'img/logo-ceped.jpg' %}" alt="CePED - Centros Privados de Educación a Distancia" class="navbar-logo-ceped">
             </a>
             <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto fw-semibold">
-                    <li class="nav-item"><a class="nav-link px-3" href="{% url 'inicio' %}">Inicio</a></li>
-                    <li class="nav-item"><a class="nav-link px-3" href="{% url 'quienes_somos' %}">Quiénes Somos</a></li>
-                    <li class="nav-item"><a class="nav-link px-3" href="{% url 'preguntas_frecuentes' %}">Preguntas Frecuentes</a></li>
-                    <li class="nav-item"><a class="nav-link px-3" href="{% url 'solicitar_afiliacion' %}">Afiliación</a></li>
-                    <li class="nav-item"><a class="nav-link px-3" href="{% url 'lista_noticias' %}">Noticias y Eventos</a></li>
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'inicio' %}">Inicio</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'quienes_somos' %}">Quiénes Somos</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_noticias' %}">Novedades</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'solicitar_afiliacion' %}">Afiliación</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'pagar_cuota' %}">Cuotas</a>
+                    </li>
                 </ul>
-                <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped ms-lg-3 px-4 rounded-pill">Asociar mi Centro</a>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    {% if request.user.is_authenticated and request.user.is_staff %}
+                        <a href="{% url 'panel_novedades' %}" class="btn btn-outline-ceped btn-sm">
+                            Gestionar Novedades
+                        </a>
+                        <a href="{% url 'logout_admin' %}" class="btn btn-ceped btn-sm">
+                            Cerrar sesión
+                        </a>
+                        <a href="{% url 'gestion_cuotas' %}" class="nav-link">
+                            Gestionar Cuotas
+                        </a>
+                    {% elif request.user.is_authenticated %}
+                        <a href="{% url 'panel_afiliado' %}" class="btn btn-outline-ceped btn-sm">
+                            Mi Panel
+                        </a>
+                        <a href="{% url 'logout_afiliado' %}" class="btn btn-ceped btn-sm">
+                            Cerrar sesión
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login_afiliado' %}" class="btn btn-outline-ceped btn-sm">
+                            Ingreso Afiliados
+                        </a>
+                        <a href="{% url 'login_admin' %}" class="btn btn-ceped btn-sm">
+                            Ingreso Admin
+                        </a>
+                    {% endif %}
+                </div>
+                <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped btn-asociar-centro">Asociar mi Centro</a>
             </div>
         </div>
     </nav>
@@ -60,28 +98,28 @@
         <div class="container">
             <div class="row g-4">
                 <div class="col-md-5">
-                    <h5 class="text-white fw-bold"><i class="bi bi-bank me-2"></i>CePED</h5>
-                    <p class="small text-muted mt-2">
+                    <h5 class="footer-titulo"><i class="bi bi-bank me-2"></i>CePED</h5>
+                    <p class="small footer-texto mt-2">
                         Asociación Civil de Centros Privados de Educación a Distancia de Salta.<br>
                         Fundada en diciembre de 2025 para promover la calidad y representatividad de la educación a distancia.
                     </p>
                 </div>
                 <div class="col-md-3">
-                    <h6 class="text-white fw-bold">Enlaces Rápidos</h6>
+                    <h6 class="footer-titulo">Enlaces Rápidos</h6>
                     <ul class="list-unstyled small">
-                        <li><a href="{% url 'quienes_somos' %}" class="text-decoration-none text-muted">Quiénes Somos</a></li>
-                        <li><a href="{% url 'solicitar_afiliacion' %}" class="text-decoration-none text-muted">Formulario de Afiliación</a></li>
-                        <li><a href="{% url 'preguntas_frecuentes' %}" class="text-decoration-none text-muted">Preguntas Frecuentes</a></li>
+                        <li class="footer-item"><a href="{% url 'quienes_somos' %}" class="footer-link">Quiénes Somos</a></li>
+                        <li class="footer-item"><a href="{% url 'solicitar_afiliacion' %}" class="footer-link">Formulario de Afiliación</a></li>
+                        <li class="footer-item"><a href="{% url 'preguntas_frecuentes' %}" class="footer-link">Preguntas Frecuentes</a></li>
                     </ul>
                 </div>
                 <div class="col-md-4">
-                    <h6 class="text-white fw-bold">Contacto Institucional</h6>
-                    <p class="small text-muted mb-1"><i class="bi bi-geo-alt me-2"></i>Salta, Argentina</p>
-                    <p class="small text-muted mb-1"><i class="bi bi-envelope me-2"></i>contacto@ceped.org.ar</p>
+                    <h6 class="footer-titulo">Contacto Institucional</h6>
+                    <p class="small footer-texto footer-item"><i class="bi bi-geo-alt me-2"></i>Salta, Argentina</p>
+                    <p class="small footer-texto footer-item"><i class="bi bi-envelope me-2"></i>contacto@ceped.org.ar</p>
                 </div>
             </div>
-            <hr class="border-secondary my-4">
-            <p class="small mb-0 text-center text-muted">&copy; 2026 CePED - Todos los derechos reservados.</p>
+            <hr class="footer-separador">
+            <p class="small footer-copy">&copy; 2026 CePED - Todos los derechos reservados.</p>
         </div>
     </footer>
 
