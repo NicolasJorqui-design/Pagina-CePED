@@ -6,8 +6,17 @@ from .forms import NoticiaForm
 from .models import Noticia
 
 def lista_noticias(request):
+    tipo = request.GET.get("tipo", "")
     noticias = Noticia.objects.all()
-    return render(request, 'novedades/lista_noticias.html', {'noticias': noticias})
+    if tipo in dict(Noticia.TIPOS):
+        noticias = noticias.filter(tipo=tipo)
+    else:
+        tipo = ""
+    return render(
+        request,
+        'novedades/lista_noticias.html',
+        {'noticias': noticias, 'tipo_filtro': tipo, 'tipos': Noticia.TIPOS},
+    )
 
 def detalle_noticia(request, pk):
     noticia = get_object_or_404(Noticia, pk=pk)

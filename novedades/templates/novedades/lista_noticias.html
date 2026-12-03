@@ -11,6 +11,12 @@
 </section>
 
 <div class="container my-5">
+    <div class="d-flex flex-wrap gap-2 mb-4" role="group" aria-label="Filtrar por tipo">
+        <a href="{% url 'lista_noticias' %}" class="btn btn-sm {% if not tipo_filtro %}btn-ceped{% else %}btn-outline-ceped{% endif %}">Todas</a>
+        {% for valor, nombre in tipos %}
+        <a href="{% url 'lista_noticias' %}?tipo={{ valor }}" class="btn btn-sm {% if tipo_filtro == valor %}btn-ceped{% else %}btn-outline-ceped{% endif %}">{{ nombre }}</a>
+        {% endfor %}
+    </div>
     <div class="row g-4">
         {% if noticias %}
             {% for noticia in noticias %}

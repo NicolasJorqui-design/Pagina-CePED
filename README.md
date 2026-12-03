@@ -1,7 +1,7 @@
 # CePED – Sitio web institucional
 
 Sitio web de CePED, Asociación Civil de Centros Privados de Educación a Distancia de Salta.
-Desarrollado con Django 5.2 (LTS), PostgreSQL 17, Docker Compose y Bootstrap 5 (identidad blanco y dorado).
+Desarrollado con Django 5.2 (LTS), PostgreSQL 17, Docker Compose y Bootstrap 5 incluido en el proyecto, sin depender de internet (identidad blanco y dorado).
 
 Proyecto de Práctica Profesional II – ISDM Nº 8207 – Grupo 4 Sysmasters (comisión 2.20).
 
@@ -9,7 +9,7 @@ Proyecto de Práctica Profesional II – ISDM Nº 8207 – Grupo 4 Sysmasters (c
 
 | App | Función |
 |---|---|
-| `core` | Inicio, Quiénes somos, Preguntas frecuentes y plantilla base del sitio |
+| `core` | Inicio, Quiénes somos, Servicios, Preguntas frecuentes, Contacto (mapa) y base visual del sitio |
 | `novedades` | Noticias y eventos (listado público, detalle y gestión para administradores) |
 | `afiliacion` | Solicitud de afiliación de instituciones, gestión de solicitudes y panel de afiliados |
 | `pagos` | Cuota mensual con Mercado Pago, historial del afiliado y gestión de cuotas |
@@ -48,7 +48,7 @@ python manage.py runserver
 ## Pruebas
 
 ```bash
-python manage.py test               # 64 pruebas
+python manage.py test               # 78 pruebas
 ```
 
 ## Variables de entorno principales

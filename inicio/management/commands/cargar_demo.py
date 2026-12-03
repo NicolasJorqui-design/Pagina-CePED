@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from afiliacion.models import PerfilAfiliado, SolicitudAfiliacion
+from core.models import PreguntaFrecuente, Servicio
 from novedades.models import Noticia
 from pagos.models import PagoCuota
 
@@ -47,6 +48,30 @@ INSTITUCIONES = [
     ("Instituto Tecnológico del Sur", "Salta", "Rosario de la Frontera"), ("Centro de Capacitación Güemes", "Salta", "General Güemes"),
     ("Instituto Cumbres a Distancia", "Salta", "Salta"), ("Academia Digital Lerma", "Salta", "Rosario de Lerma"),
 ]
+PREGUNTAS_EXTRA = [
+    ("¿Cuánto dura el mandato de la Comisión Directiva?",
+     "La Comisión Directiva es elegida por la Asamblea General Ordinaria por un período de dos años en funciones."),
+    ("¿Qué categorías de asociados existen?",
+     "Existen asociados activos (con pleno derecho de voto en asambleas), vitalicios (reconocidos por su permanencia y trayectoria) y honorarios (distinciones otorgadas por la Asamblea)."),
+    ("¿Cómo se paga la cuota de la asociación?",
+     "Las instituciones asociadas pueden abonar la cuota mensual en línea con Mercado Pago desde la sección Cuotas y consultar el estado de sus pagos en su panel."),
+    ("¿Cómo sé si mi solicitud de afiliación fue aprobada?",
+     "Cuando la solicitud es aprobada, CePED habilita el usuario de la institución y le entrega una contraseña temporal para ingresar a su panel."),
+    ("¿Dónde veo las novedades y los próximos eventos?",
+     "En la sección Novedades se publican las noticias de la asociación y el calendario de eventos, con filtro por tipo."),
+    ("¿Puedo consultar sin afiliarme?",
+     "Sí. Desde el formulario de la sección Afiliación se puede enviar una consulta general indicando ese motivo."),
+]
+
+SERVICIOS_EXTRA = [
+    ("Congresos y encuentros", "bi-calendar-event", "Organización de congresos y jornadas de integración entre las instituciones del sector."),
+    ("Biblioteca de recursos educativos", "bi-journal-text", "Acceso a materiales y recursos educativos compartidos entre las instituciones asociadas."),
+    ("Difusión de actividades", "bi-megaphone", "Publicación de las novedades y eventos de las instituciones en el sitio de CePED."),
+    ("Cuota en línea", "bi-credit-card", "Pago de la cuota mensual con Mercado Pago y consulta del historial de pagos."),
+    ("Panel para instituciones", "bi-person-badge", "Cada institución asociada accede a su panel con sus datos y sus cuotas."),
+    ("Acompañamiento en trámites", "bi-chat-dots", "Orientación sobre la documentación necesaria para operar ante los organismos oficiales."),
+]
+
 ESTADOS_SOLICITUD = ["pendiente", "pendiente", "pendiente", "aprobada", "aprobada", "rechazada"]
 
 
@@ -110,7 +135,23 @@ class Command(BaseCommand):
                 )
                 n_cuo += nueva
 
+        n_faq = n_srv = 0
+        orden = PreguntaFrecuente.objects.count()
+        for pregunta, respuesta in PREGUNTAS_EXTRA:
+            _, nueva = PreguntaFrecuente.objects.get_or_create(
+                pregunta=pregunta, defaults={"respuesta": respuesta, "orden": orden + 1}
+            )
+            orden += nueva
+            n_faq += nueva
+        orden = Servicio.objects.count()
+        for titulo, icono, descripcion in SERVICIOS_EXTRA:
+            _, nuevo = Servicio.objects.get_or_create(
+                titulo=titulo, defaults={"descripcion": descripcion, "icono": icono, "orden": orden + 1}
+            )
+            orden += nuevo
+            n_srv += nuevo
+
         self.stdout.write(self.style.SUCCESS(
-            f"Datos de ejemplo: {n_not} novedades, {n_sol} solicitudes, {n_afi} afiliados, {n_cuo} cuotas nuevas. "
+            f"Datos de ejemplo: {n_not} novedades, {n_sol} solicitudes, {n_afi} afiliados, {n_cuo} cuotas, {n_faq} preguntas y {n_srv} servicios nuevos. "
             "Los registros existentes se conservaron."
         ))

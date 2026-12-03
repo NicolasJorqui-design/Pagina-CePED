@@ -70,3 +70,30 @@ class NovedadesGestionTests(TestCase):
         comun = Usuario.objects.create_user("comun", "c@x.org", "Clave-segura-123", is_active=True, estado="aprobado")
         self.client.force_login(comun)
         self.assertEqual(self.client.get(reverse("panel_novedades")).status_code, 302)
+
+
+@entorno_de_pruebas
+class FiltroPorTipoTests(TestCase):
+    def setUp(self):
+        Noticia.objects.create(titulo="Solo noticia", tipo="noticia", resumen="r", contenido="c")
+        Noticia.objects.create(titulo="Solo evento", tipo="evento", resumen="r", contenido="c")
+
+    def test_sin_filtro_muestra_todo(self):
+        respuesta = self.client.get(reverse("lista_noticias"))
+        self.assertContains(respuesta, "Solo noticia")
+        self.assertContains(respuesta, "Solo evento")
+
+    def test_filtra_solo_eventos(self):
+        respuesta = self.client.get(reverse("lista_noticias"), {"tipo": "evento"})
+        self.assertContains(respuesta, "Solo evento")
+        self.assertNotContains(respuesta, "Solo noticia")
+
+    def test_filtra_solo_noticias(self):
+        respuesta = self.client.get(reverse("lista_noticias"), {"tipo": "noticia"})
+        self.assertContains(respuesta, "Solo noticia")
+        self.assertNotContains(respuesta, "Solo evento")
+
+    def test_tipo_invalido_se_ignora(self):
+        respuesta = self.client.get(reverse("lista_noticias"), {"tipo": "cualquiera"})
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Solo noticia")

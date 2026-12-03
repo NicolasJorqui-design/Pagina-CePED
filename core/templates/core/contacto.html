@@ -1,0 +1,68 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Contacto - CePED{% endblock %}
+
+{% block content %}
+<section class="core-encabezado-pagina">
+    <div class="container">
+        <h1 class="core-titulo-principal mb-1">Contacto</h1>
+        <p class="core-subtitulo mb-0">Escribinos o encontranos en Salta.</p>
+    </div>
+</section>
+
+<div class="container my-5">
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card core-tarjeta shadow-sm p-4 h-100">
+                <h3 class="core-titulo-principal mb-3"><i class="bi bi-geo-alt me-2"></i>Datos de contacto</h3>
+                <p class="mb-2"><strong>Correo institucional:</strong><br>
+                    <a href="mailto:{{ email }}">{{ email }}</a></p>
+                <p class="mb-2"><strong>Ubicación:</strong><br>{{ direccion }}</p>
+                {% if telefono %}<p class="mb-2"><strong>Teléfono:</strong><br>{{ telefono }}</p>{% endif %}
+                <hr>
+                <p class="core-subtitulo small mb-3">
+                    Para consultas sobre la asociación o para iniciar la afiliación de tu institución,
+                    completá el formulario y te respondemos por correo.
+                </p>
+                <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped mb-2">Enviar consulta o solicitud</a>
+                <a href="{% url 'preguntas_frecuentes' %}" class="btn btn-outline-ceped">Ver preguntas frecuentes</a>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card core-tarjeta shadow-sm p-3 h-100">
+                <div id="mapa-contenedor">
+                    <iframe id="mapa-osm" title="Mapa de Salta Capital" loading="lazy"
+                        style="border:0; width:100%; height:360px;"
+                        src="https://www.openstreetmap.org/export/embed.html?bbox=-65.4500%2C-24.8100%2C-65.3900%2C-24.7600&amp;layer=mapnik&amp;marker=-24.7821%2C-65.4232"></iframe>
+                    <div id="mapa-respaldo" class="text-center p-5" style="min-height:360px;" hidden>
+                        <i class="bi bi-wifi-off display-4 mb-3 d-block"></i>
+                        <p class="mb-1 fw-semibold">No se pudo cargar el mapa.</p>
+                        <p class="core-subtitulo small mb-0">CePED está en {{ direccion }}. Revisá tu conexión a internet e intentá de nuevo.</p>
+                    </div>
+                </div>
+                <p class="small mt-2 mb-0">
+                    <a href="https://www.openstreetmap.org/?mlat=-24.7821&amp;mlon=-65.4232#map=14/-24.7821/-65.4232" target="_blank" rel="noopener">Ver el mapa en una pestaña nueva →</a>
+                    · Mapa © colaboradores de OpenStreetMap
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var marco = document.getElementById('mapa-osm');
+    var respaldo = document.getElementById('mapa-respaldo');
+    var resuelto = false;
+    function mostrarRespaldo() { marco.hidden = true; respaldo.hidden = false; }
+    function fallo() { if (!resuelto) { resuelto = true; mostrarRespaldo(); } }
+    if (!navigator.onLine) { fallo(); return; }
+    // Se comprueba que el servicio de mapas responda antes de dejar el mapa a la vista.
+    var prueba = new Image();
+    prueba.onload = function () { resuelto = true; };
+    prueba.onerror = fallo;
+    prueba.src = 'https://tile.openstreetmap.org/0/0/0.png?t=' + Date.now();
+    setTimeout(fallo, 6000);
+    window.addEventListener('offline', function () { resuelto = false; fallo(); });
+})();
+</script>
+{% endblock %}
