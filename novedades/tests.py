@@ -33,7 +33,7 @@ class NovedadesPublicasTests(TestCase):
     def test_la_gestion_requiere_administrador(self):
         respuesta = self.client.get(reverse("panel_novedades"))
         self.assertEqual(respuesta.status_code, 302)
-        self.assertIn(reverse("login_admin"), respuesta.url)
+        self.assertIn(reverse("cuentas:login"), respuesta.url)
 
     def test_str_del_modelo(self):
         self.assertEqual(str(self.evento), "[Próximo Evento] Evento 1")
@@ -69,7 +69,7 @@ class NovedadesGestionTests(TestCase):
     def test_usuario_sin_permisos_no_gestiona(self):
         comun = Usuario.objects.create_user("comun", "c@x.org", "Clave-segura-123", is_active=True, estado="aprobado")
         self.client.force_login(comun)
-        self.assertEqual(self.client.get(reverse("panel_novedades")).status_code, 302)
+        self.assertEqual(self.client.get(reverse("panel_novedades")).status_code, 403)
 
 
 @entorno_de_pruebas

@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect, render, resolve_url
 from django.views.decorators.http import require_POST
 from .forms import RegistroForm, AccesoForm
 from .models import Usuario
@@ -11,9 +11,21 @@ from .services import resolver_solicitud
 
 
 class AccesoView(LoginView):
+    """Ingreso único del sitio: cada usuario termina en el panel que le corresponde.
+
+    Si la URL trae un ``next`` seguro (mismo sitio) se respeta; si no, las
+    instituciones afiliadas van a su panel y el personal al panel interno.
+    """
+
     template_name = "cuentas/login.html"
     authentication_form = AccesoForm
     redirect_authenticated_user = True
+
+    def get_default_redirect_url(self):
+        usuario = self.request.user
+        if hasattr(usuario, "perfil_afiliado") and not usuario.is_staff:
+            return resolve_url("panel_afiliado")
+        return resolve_url("inicio:home")
 
 
 def registro(request):

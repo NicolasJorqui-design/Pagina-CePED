@@ -63,6 +63,7 @@
                             <th>Estado</th>
                             <th>Fecha Acreditación</th>
                             <th>ID Pago MP</th>
+                            <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -75,10 +76,19 @@
                             <td><span class="pagos-estado-badge">{{ cuota.get_estado_display }}</span></td>
                             <td>{% if cuota.fecha_pago %}{{ cuota.fecha_pago|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
                             <td>{{ cuota.mp_payment_id|default:"-" }}</td>
+                            <td>
+                                {% if cuota.se_puede_anular %}
+                                    <a href="{% url 'anular_cuota' cuota.pk %}" class="btn pagos-btn-secundario btn-sm">Anular</a>
+                                {% elif cuota.estado == "anulada" %}
+                                    <small class="pagos-subtitulo" title="{{ cuota.motivo_anulacion }}">
+                                        {{ cuota.fecha_anulacion|date:"d/m/Y" }} · por {{ cuota.anulado_por.username }}, autorizó {{ cuota.autorizado_por.username }}
+                                    </small>
+                                {% else %}-{% endif %}
+                            </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="7" class="text-center pagos-subtitulo py-4">
+                            <td colspan="8" class="text-center pagos-subtitulo py-4">
                                 No hay cuotas registradas con los filtros indicados.
                             </td>
                         </tr>

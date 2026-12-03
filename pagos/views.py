@@ -2,26 +2,17 @@ from decimal import Decimal
 import mercadopago
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_http_methods
 from django.utils import timezone
 from afiliacion.models import PerfilAfiliado
+from cuentas.decorators import solo_personal
+from .forms import AnularCuotaForm
 from .models import PagoCuota
 
 def _es_admin(user):
     return user.is_authenticated and user.is_staff
-
-def _datos_iniciales_afiliado(request):
-    institucion_inicial = ""
-    email_inicial = ""
-
-    if request.user.is_authenticated:
-        email_inicial = request.user.email or ""
-        perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
-        if perfil:
-            institucion_inicial = perfil.institucion
-
-    return institucion_inicial, email_inicial
 
 def _periodo_actual():
     hoy = timezone.localdate()
@@ -36,28 +27,43 @@ def _separar_periodo(periodo):
         return None
     return (mes, anio) if 1 <= mes <= 12 and 2000 <= anio <= 2100 else None
 
+@login_required
 def pagar_cuota(request):
-    institucion_inicial, email_inicial = _datos_iniciales_afiliado(request)
-    periodo_actual = _periodo_actual()
+    """El afiliado paga su cuota con la sesión iniciada.
 
+    La institución sale del perfil de la sesión, nunca de un dato escrito en el
+    formulario, así nadie puede generar cuotas a nombre de otra institución ni
+    averiguar si una institución está asociada.
+    """
+    perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
+    if perfil is None:
+        messages.info(
+            request,
+            "El pago de cuotas es para instituciones afiliadas. "
+            "Si querés asociar tu centro, enviá la solicitud de afiliación.",
+        )
+        return redirect("solicitar_afiliacion")
+    if perfil.estado != "activo":
+        messages.error(request, "Tu afiliación no está activa. Comunicate con CePED para regularizarla.")
+        return redirect("panel_afiliado")
+
+    periodo_actual = _periodo_actual()
     contexto = {
         "monto": settings.MP_CUOTA_MONTO,
-        "institucion_inicial": institucion_inicial,
-        "email_inicial": email_inicial,
+        "perfil": perfil,
+        "email_inicial": request.user.email or "",
         "periodo_actual": periodo_actual,
     }
 
     if request.method == "POST":
-        institucion = request.POST.get("institucion", "").strip()
         email = request.POST.get("email", "").strip()
         periodo = request.POST.get("periodo", periodo_actual).strip()
 
-        contexto["institucion_inicial"] = institucion
         contexto["email_inicial"] = email
         contexto["periodo_actual"] = periodo
 
-        if not institucion or not email:
-            messages.error(request, "Completá el nombre de la institución y el correo electrónico.")
+        if not email:
+            messages.error(request, "Completá el correo electrónico del pagador.")
             return render(request, "pagos/pagar_cuota.html", contexto)
 
         mes_anio = _separar_periodo(periodo)
@@ -66,24 +72,15 @@ def pagar_cuota(request):
             return render(request, "pagos/pagar_cuota.html", contexto)
         mes, anio = mes_anio
 
-        afiliado = PerfilAfiliado.objects.filter(institucion__iexact=institucion).first()
-        if afiliado is None:
-            messages.error(
-                request,
-                "No encontramos una institución asociada con ese nombre. "
-                "Si todavía no está asociada, enviá primero la solicitud de afiliación.",
-            )
-            return render(request, "pagos/pagar_cuota.html", contexto)
-
-        if PagoCuota.objects.filter(afiliado=afiliado, mes=mes, anio=anio, estado="aprobado").exists():
+        if PagoCuota.objects.filter(afiliado=perfil, mes=mes, anio=anio, estado="aprobado").exists():
             messages.info(request, "La cuota de ese período ya figura como paga.")
             return render(request, "pagos/pagar_cuota.html", contexto)
 
-        pago = PagoCuota.objects.filter(afiliado=afiliado, mes=mes, anio=anio, estado="pendiente").first()
+        pago = PagoCuota.objects.filter(afiliado=perfil, mes=mes, anio=anio, estado="pendiente").first()
         if pago is None:
             pago = PagoCuota.objects.create(
-                afiliado=afiliado,
-                registrado_por=request.user if request.user.is_authenticated else None,
+                afiliado=perfil,
+                registrado_por=request.user,
                 mes=mes,
                 anio=anio,
                 monto=Decimal(str(settings.MP_CUOTA_MONTO)),
@@ -143,6 +140,10 @@ def resultado_pago(request):
     pago = get_object_or_404(PagoCuota, pk=request.GET.get("pago_id"))
     payment_id = request.GET.get("payment_id", "")
 
+    if pago.estado == "anulada":
+        # Una cuota anulada por la administración no vuelve a cambiar de estado.
+        return render(request, "pagos/resultado_pago.html", {"pago": pago, "cuota": pago})
+
     # El estado "aprobado" solo se acepta si Mercado Pago lo confirma;
     # la URL de retorno por sí sola no alcanza para marcar una cuota como paga.
     estado_mp = _estado_verificado_en_mp(pago, payment_id)
@@ -158,7 +159,7 @@ def resultado_pago(request):
     pago.save()
     return render(request, "pagos/resultado_pago.html", {"pago": pago, "cuota": pago})
 
-@login_required(login_url="login_afiliado")
+@login_required
 def mis_cuotas(request):
     perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
     cuotas = PagoCuota.objects.filter(afiliado=perfil) if perfil else PagoCuota.objects.none()
@@ -169,7 +170,7 @@ def mis_cuotas(request):
         {"perfil": perfil, "cuotas": cuotas},
     )
 
-@user_passes_test(_es_admin, login_url="login_admin")
+@solo_personal
 def gestion_cuotas(request):
     cuotas = PagoCuota.objects.select_related("afiliado", "afiliado__usuario").all()
 
@@ -206,3 +207,24 @@ def gestion_cuotas(request):
             "meses_choices": PagoCuota.MESES_CHOICES,
         },
     )
+
+
+@solo_personal
+@require_http_methods(["GET", "POST"])
+def anular_cuota(request, pk):
+    """Anulación lógica de una cuota: nunca se borra, queda el motivo, quién y cuándo."""
+    cuota = get_object_or_404(PagoCuota.objects.select_related("afiliado"), pk=pk)
+    if not cuota.se_puede_anular:
+        messages.error(request, "Solo se pueden anular cuotas pendientes o aprobadas.")
+        return redirect("gestion_cuotas")
+
+    form = AnularCuotaForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        cuota.anular(
+            motivo=form.cleaned_data["motivo"],
+            anulado_por=request.user,
+            autorizado_por=form.cleaned_data["autorizado_por"],
+        )
+        messages.success(request, f"Cuota de {cuota.afiliado.institucion} anulada. El registro se conserva.")
+        return redirect("gestion_cuotas")
+    return render(request, "pagos/anular_cuota.html", {"cuota": cuota, "form": form})

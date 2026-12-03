@@ -27,19 +27,18 @@
                         {% csrf_token %}
                         <div class="row g-3">
                             <div class="col-md-6">
-                                <label class="form-label pagos-label small">Mes *</label>
-                                {{ form.mes }}
-                                {{ form.mes.errors }}
+                                <label class="form-label pagos-label small" for="periodo">Período *</label>
+                                <input type="month" id="periodo" name="periodo" value="{{ periodo_actual }}"
+                                       class="form-control pagos-input" required>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label pagos-label small">Año *</label>
-                                {{ form.anio }}
-                                {{ form.anio.errors }}
+                                <label class="form-label pagos-label small">Monto de la cuota (ARS)</label>
+                                <input type="text" value="${{ monto }}" class="form-control pagos-input" readonly>
                             </div>
                             <div class="col-12">
-                                <label class="form-label pagos-label small">Monto (ARS) *</label>
-                                {{ form.monto }}
-                                {{ form.monto.errors }}
+                                <label class="form-label pagos-label small" for="email">Correo del pagador *</label>
+                                <input type="email" id="email" name="email" value="{{ email_inicial }}"
+                                       class="form-control pagos-input" required>
                             </div>
                         </div>
 

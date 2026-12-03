@@ -73,11 +73,8 @@
                             Cerrar sesión
                         </a>
                     {% else %}
-                        <a href="{% url 'login_afiliado' %}" class="btn btn-outline-ceped btn-sm">
-                            Ingreso Afiliados
-                        </a>
-                        <a href="{% url 'login_admin' %}" class="btn btn-ceped btn-sm">
-                            Ingreso Admin
+                        <a href="{% url 'cuentas:login' %}" class="btn btn-ceped btn-sm">
+                            Ingresar
                         </a>
                     {% endif %}
                 </div>

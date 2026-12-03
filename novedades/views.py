@@ -1,7 +1,7 @@
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth import logout
 from django.shortcuts import get_object_or_404, redirect, render
+from cuentas.decorators import redirigir_al_ingreso_unico, solo_personal
 from .forms import NoticiaForm
 from .models import Noticia
 
@@ -26,34 +26,20 @@ def es_administrador(user):
     return user.is_authenticated and user.is_staff
 
 def login_admin(request):
-    if es_administrador(request.user):
-        return redirect("panel_novedades")
-
-    if request.method == "POST":
-        usuario = request.POST.get("usuario", "").strip()
-        password = request.POST.get("password", "")
-        user = authenticate(request, username=usuario, password=password)
-
-        if user is not None and user.is_staff:
-            login(request, user)
-            messages.success(request, "Bienvenido al panel de administración de CePED.")
-            return redirect("panel_novedades")
-
-        messages.error(request, "Credenciales inválidas o usuario sin permisos de administrador.")
-
-    return render(request, "novedades/login_admin.html")
+    """Ruta histórica: el ingreso es único (cuentas:login)."""
+    return redirigir_al_ingreso_unico(request)
 
 def logout_admin(request):
     logout(request)
     messages.info(request, "Sesión administrativa cerrada.")
-    return redirect("login_admin")
+    return redirect("cuentas:login")
 
-@user_passes_test(es_administrador, login_url="login_admin")
+@solo_personal
 def panel_novedades(request):
     publicaciones = Noticia.objects.all()
     return render(request, "novedades/panel_novedades.html", {"publicaciones": publicaciones})
 
-@user_passes_test(es_administrador, login_url="login_admin")
+@solo_personal
 def crear_publicacion(request):
     if request.method == "POST":
         form = NoticiaForm(request.POST, request.FILES)
@@ -70,7 +56,7 @@ def crear_publicacion(request):
         {"form": form, "accion": "Nueva Noticia o Evento"},
     )
 
-@user_passes_test(es_administrador, login_url="login_admin")
+@solo_personal
 def editar_publicacion(request, pk):
     publicacion = get_object_or_404(Noticia, pk=pk)
 
@@ -89,7 +75,7 @@ def editar_publicacion(request, pk):
         {"form": form, "accion": "Editar Publicación"},
     )
 
-@user_passes_test(es_administrador, login_url="login_admin")
+@solo_personal
 def eliminar_publicacion(request, pk):
     publicacion = get_object_or_404(Noticia, pk=pk)
     if request.method == "POST":

@@ -18,7 +18,7 @@ class PaginasPublicasTests(TestCase):
         self.assertEqual(self.client.get("/no-existe/").status_code, 404)
 
     def test_todas_las_paginas_llevan_el_icono_de_la_pestana(self):
-        for nombre in ("inicio", "contacto", "pagar_cuota", "login_afiliado"):
+        for nombre in ("inicio", "contacto", "cuentas:login"):
             with self.subTest(pagina=nombre):
                 self.assertContains(self.client.get(reverse(nombre)), "favicon.ico")
 

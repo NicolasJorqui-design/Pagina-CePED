@@ -1,14 +1,15 @@
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import get_user_model, logout
 import os
 
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.conf import settings
 from django.core.exceptions import SuspiciousFileOperation
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils._os import safe_join
 from django.utils.crypto import get_random_string
+from cuentas.decorators import redirigir_al_ingreso_unico, solo_personal
 from .forms import SolicitudAfiliacionForm
 from .models import PerfilAfiliado, SolicitudAfiliacion
 from pagos.models import PagoCuota
@@ -31,30 +32,15 @@ def solicitar_afiliacion(request):
     return render(request, "afiliacion/solicitar.html", {"form": form})
 
 def login_afiliado(request):
-    if request.user.is_authenticated:
-        return redirect("panel_afiliado")
-
-    if request.method == "POST":
-        identificador = request.POST.get("usuario", "").strip()
-        password = request.POST.get("password", "")
-
-        user = authenticate(request, username=identificador, password=password)
-        if user is not None:
-            login(request, user)
-            messages.success(request, "Sesión iniciada correctamente.")
-            next_url = request.GET.get("next") or "panel_afiliado"
-            return redirect(next_url)
-
-        messages.error(request, "Usuario o contraseña incorrectos.")
-
-    return render(request, "afiliacion/login_afiliado.html")
+    """Ruta histórica: el ingreso es único (cuentas:login) y lleva a cada rol a su panel."""
+    return redirigir_al_ingreso_unico(request)
 
 def logout_afiliado(request):
     logout(request)
     messages.info(request, "Cerraste sesión.")
-    return redirect("login_afiliado")
+    return redirect("cuentas:login")
 
-@login_required(login_url="login_afiliado")
+@login_required
 def panel_afiliado(request):
     perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
     cuotas = PagoCuota.objects.filter(afiliado=perfil)[:5] if perfil else []
@@ -67,7 +53,7 @@ def panel_afiliado(request):
 def _es_admin(user):
     return user.is_authenticated and user.is_staff
 
-@user_passes_test(_es_admin, login_url="login_admin")
+@solo_personal
 def gestion_solicitudes(request):
     solicitudes = SolicitudAfiliacion.objects.all()
     return render(
@@ -76,7 +62,7 @@ def gestion_solicitudes(request):
         {"solicitudes": solicitudes},
     )
 
-@user_passes_test(_es_admin, login_url="login_admin")
+@solo_personal
 def aprobar_solicitud(request, pk):
     solicitud = get_object_or_404(SolicitudAfiliacion, pk=pk)
     if request.method == "POST":
@@ -112,7 +98,7 @@ def aprobar_solicitud(request, pk):
         messages.success(request, mensaje)
     return redirect("gestion_solicitudes")
 
-@user_passes_test(_es_admin, login_url="login_admin")
+@solo_personal
 def rechazar_solicitud(request, pk):
     solicitud = get_object_or_404(SolicitudAfiliacion, pk=pk)
     if request.method == "POST":
@@ -122,7 +108,7 @@ def rechazar_solicitud(request, pk):
         messages.warning(request, f"Solicitud de {solicitud.institucion} rechazada.")
     return redirect("gestion_solicitudes")
 
-@user_passes_test(_es_admin, login_url="login_admin")
+@solo_personal
 def adjunto_solicitud(request, ruta):
     """Documentación e imágenes de las solicitudes: solo las ve el personal administrador."""
     base = safe_join(settings.MEDIA_ROOT, "solicitudes")

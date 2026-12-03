@@ -3,7 +3,18 @@
 Sitio web de CePED, Asociación Civil de Centros Privados de Educación a Distancia de Salta.
 Desarrollado con Django 5.2 (LTS), PostgreSQL 17, Docker Compose y Bootstrap 5 incluido en el proyecto, sin depender de internet (identidad blanco y dorado).
 
-Proyecto de Práctica Profesional II – ISDM Nº 8207 – Grupo 4 Sysmasters (comisión 2.20).
+Proyecto de Práctica Profesional II – Instituto Superior del Milagro Nº 8207 – Grupo 4 Sysmasters (comisión 2.20). Docente: Lic. Adrián Aguirre.
+
+## Integrantes – Grupo 4 Sysmasters (comisión 2.20)
+
+| Integrante | Rol Scrum |
+|---|---|
+| Maricel Escobar | Product Owner y Development Team |
+| Nicolás Jorqui | Scrum Master y Development Team |
+| Ricardo Emanuel Díaz | Development Team |
+| Jonathan Alejandro Jasinto | Development Team |
+| Alejandro Natanael Martínez | Development Team |
+| José Luis Planisig | Development Team |
 
 ## Qué incluye
 
@@ -48,7 +59,7 @@ python manage.py runserver
 ## Pruebas
 
 ```bash
-python manage.py test               # 89 pruebas
+python manage.py test               # 106 pruebas
 ```
 
 ## Variables de entorno principales
@@ -59,8 +70,11 @@ opcionalmente, `MP_CUOTA_MONTO`. Sin token, el sitio funciona pero no se pueden 
 ## Seguridad
 
 - Inicio de sesión protegido: 5 intentos fallidos por usuario bloquean el acceso durante 15 minutos.
+- Ingreso único en `/cuentas/ingresar/`: lleva a cada usuario a su panel según su rol (afiliado → `/afiliacion/panel/`, personal → `/panel/`). Las rutas anteriores (`/afiliacion/login/` y `/novedades/admin-login/`) solo redirigen a ese ingreso. El parámetro `next` se acepta únicamente si apunta al mismo sitio.
 - Las cuentas de afiliados se crean al aprobar la solicitud, con contraseña temporal aleatoria.
+- La cuota se paga solo con la sesión del afiliado iniciada, y la institución sale de su perfil, no de un campo de texto.
 - Una cuota solo se marca como paga si Mercado Pago confirma el pago.
+- Los pagos no se borran: un afiliado con cuotas no se puede eliminar (se lo suspende) y una cuota registrada por error se **anula** desde `/pagos/gestion/` con motivo obligatorio, quién la anula, quién la autoriza y fecha. Las cuotas figuran en el administrador de Django solo para consulta.
 - La documentación y las imágenes que suben las instituciones en su solicitud son privadas: solo las ve el personal administrador.
 - En modo servidor (`compose.servidor.yaml`) las imágenes de novedades se guardan en un volumen y las sirve el proxy.
 - `.env` y las bases de datos locales no se suben a Git.

@@ -46,7 +46,7 @@ class GestionSolicitudesTests(TestCase):
     def test_gestion_requiere_administrador(self):
         respuesta = self.client.get(reverse("gestion_solicitudes"))
         self.assertEqual(respuesta.status_code, 302)
-        self.assertIn(reverse("login_admin"), respuesta.url)
+        self.assertIn(reverse("cuentas:login"), respuesta.url)
 
     def test_aprobar_crea_usuario_con_clave_aleatoria_y_perfil(self):
         self.client.force_login(self.admin)
@@ -82,22 +82,52 @@ class GestionSolicitudesTests(TestCase):
 
 @entorno_de_pruebas
 class AccesoAfiliadoTests(TestCase):
+    """El ingreso es único (cuentas:login) y lleva a cada rol a su panel."""
+
     def setUp(self):
         self.usuario = Usuario.objects.create_user(
             "inst@prueba.org", "inst@prueba.org", "Clave-segura-123", is_active=True, estado="aprobado"
         )
         PerfilAfiliado.objects.create(usuario=self.usuario, institucion="Instituto Prueba")
+        self.datos = {"username": "inst@prueba.org", "password": "Clave-segura-123"}
 
-    def test_login_correcto_lleva_al_panel(self):
-        respuesta = self.client.post(reverse("login_afiliado"), {"usuario": "inst@prueba.org", "password": "Clave-segura-123"})
+    def test_login_correcto_lleva_al_panel_del_afiliado(self):
+        respuesta = self.client.post(reverse("cuentas:login"), self.datos)
         self.assertRedirects(respuesta, reverse("panel_afiliado"))
 
-    def test_login_incorrecto_muestra_error(self):
-        respuesta = self.client.post(reverse("login_afiliado"), {"usuario": "inst@prueba.org", "password": "mala"})
-        self.assertContains(respuesta, "incorrectos")
+    def test_el_personal_ingresa_por_la_misma_pantalla_y_va_al_panel_interno(self):
+        Usuario.objects.create_superuser("admin", "admin@ceped.org.ar", "Clave-segura-123")
+        respuesta = self.client.post(reverse("cuentas:login"), {"username": "admin", "password": "Clave-segura-123"})
+        self.assertRedirects(respuesta, reverse("inicio:home"))
+
+    def test_login_incorrecto_no_inicia_sesion(self):
+        respuesta = self.client.post(reverse("cuentas:login"), {**self.datos, "password": "mala"})
+        self.assertContains(respuesta, "No pudimos iniciar sesión")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_next_hacia_otro_sitio_se_ignora(self):
+        for destino in ("https://otro.example/", "//otro.example/", "javascript:alert(1)"):
+            with self.subTest(destino=destino):
+                self.client.logout()
+                respuesta = self.client.post(reverse("cuentas:login"), {**self.datos, "next": destino})
+                self.assertRedirects(respuesta, reverse("panel_afiliado"))
+
+    def test_next_del_mismo_sitio_se_respeta(self):
+        respuesta = self.client.post(reverse("cuentas:login"), {**self.datos, "next": reverse("mis_cuotas")})
+        self.assertRedirects(respuesta, reverse("mis_cuotas"))
+
+    def test_las_rutas_de_ingreso_anteriores_llevan_al_ingreso_unico(self):
+        for nombre in ("login_afiliado", "login_admin"):
+            with self.subTest(ruta=nombre):
+                respuesta = self.client.get(reverse(nombre), {"next": "/pagos/cuota/"})
+                self.assertEqual(respuesta.status_code, 302)
+                self.assertTrue(respuesta.url.startswith(reverse("cuentas:login")))
+                self.assertIn("next=%2Fpagos%2Fcuota%2F", respuesta.url)
 
     def test_el_panel_requiere_sesion(self):
-        self.assertEqual(self.client.get(reverse("panel_afiliado")).status_code, 302)
+        respuesta = self.client.get(reverse("panel_afiliado"))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn(reverse("cuentas:login"), respuesta.url)
 
     def test_el_panel_muestra_la_institucion(self):
         self.client.force_login(self.usuario)
@@ -105,14 +135,20 @@ class AccesoAfiliadoTests(TestCase):
 
     def test_bloqueo_tras_cinco_intentos_fallidos(self):
         for _ in range(5):
-            self.client.post(reverse("login_afiliado"), {"usuario": "inst@prueba.org", "password": "mala"})
-        respuesta = self.client.post(reverse("login_afiliado"), {"usuario": "inst@prueba.org", "password": "Clave-segura-123"})
+            self.client.post(reverse("cuentas:login"), {**self.datos, "password": "mala"})
+        respuesta = self.client.post(reverse("cuentas:login"), self.datos)
         self.assertEqual(respuesta.status_code, 429)
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_un_afiliado_no_entra_al_panel_interno(self):
         self.client.force_login(self.usuario)
         self.assertEqual(self.client.get(reverse("inicio:home")).status_code, 403)
+
+    def test_un_afiliado_no_entra_a_la_gestion_y_no_queda_en_un_bucle_de_ingreso(self):
+        self.client.force_login(self.usuario)
+        for nombre in ("gestion_solicitudes", "gestion_cuotas", "panel_novedades"):
+            with self.subTest(vista=nombre):
+                self.assertEqual(self.client.get(reverse(nombre)).status_code, 403)
 
 
 @entorno_de_pruebas
@@ -136,12 +172,12 @@ class AdjuntosPrivadosTests(TestCase):
     def test_un_visitante_no_puede_ver_el_adjunto(self):
         respuesta = self.client.get(self.url)
         self.assertEqual(respuesta.status_code, 302)
-        self.assertIn(reverse("login_admin"), respuesta.url)
+        self.assertIn(reverse("cuentas:login"), respuesta.url)
 
     def test_un_afiliado_no_puede_ver_el_adjunto(self):
         afiliado = Usuario.objects.create_user("af", "af@x.org", "Clave-segura-123", is_active=True, estado="aprobado")
         self.client.force_login(afiliado)
-        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
 
     def test_el_administrador_puede_verlo(self):
         self.client.force_login(self.admin)
