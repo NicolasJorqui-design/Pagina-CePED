@@ -48,7 +48,7 @@ python manage.py runserver
 ## Pruebas
 
 ```bash
-python manage.py test               # 81 pruebas
+python manage.py test               # 83 pruebas
 ```
 
 ## Variables de entorno principales

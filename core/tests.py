@@ -17,6 +17,17 @@ class PaginasPublicasTests(TestCase):
     def test_pagina_inexistente_muestra_404_propio(self):
         self.assertEqual(self.client.get("/no-existe/").status_code, 404)
 
+    def test_todas_las_paginas_llevan_el_icono_de_la_pestana(self):
+        for nombre in ("inicio", "contacto", "pagar_cuota", "login_afiliado"):
+            with self.subTest(pagina=nombre):
+                self.assertContains(self.client.get(reverse(nombre)), "favicon.ico")
+
+    def test_los_archivos_del_icono_existen(self):
+        from django.contrib.staticfiles import finders
+        for archivo in ("favicon.ico", "favicon-32.png", "apple-touch-icon.png"):
+            with self.subTest(archivo=archivo):
+                self.assertIsNotNone(finders.find("img/" + archivo))
+
     def test_la_barra_de_navegacion_enlaza_servicios_y_contacto(self):
         respuesta = self.client.get(reverse("inicio"))
         self.assertContains(respuesta, reverse("servicios"))
