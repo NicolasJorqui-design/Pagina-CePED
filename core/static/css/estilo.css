@@ -181,7 +181,7 @@ body {
 .hero-fondo-logo {
     height: auto;
     mix-blend-mode: multiply;
-    opacity: 0.13;
+    opacity: 0.32;
     pointer-events: none;
     position: absolute;
     right: 3%;
