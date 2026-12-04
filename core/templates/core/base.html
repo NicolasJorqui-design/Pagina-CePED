@@ -121,8 +121,9 @@
                 </div>
                 <div class="col-md-4">
                     <h6 class="footer-titulo">Contacto Institucional</h6>
-                    <p class="small footer-texto footer-item"><i class="bi bi-geo-alt me-2"></i>Salta, Argentina</p>
-                    <p class="small footer-texto footer-item"><i class="bi bi-envelope me-2"></i>contacto@ceped.org.ar</p>
+                    <p class="small footer-texto footer-item"><i class="bi bi-geo-alt me-2"></i>{{ contacto_direccion }}</p>
+                    <p class="small footer-texto footer-item"><i class="bi bi-envelope me-2"></i>{{ contacto_email }}</p>
+                    {% if contacto_telefono %}<p class="small footer-texto footer-item"><i class="bi bi-telephone me-2"></i>{{ contacto_telefono }}</p>{% endif %}
                 </div>
             </div>
             <hr class="footer-separador">
