@@ -181,6 +181,87 @@ class ResultadoPagoTests(TestCase):
 
 
 @entorno_de_pruebas
+class ActualizarEstadoCuotaTests(TestCase):
+    def setUp(self):
+        self.usuario, self.perfil = crear_afiliado()
+        self.client.force_login(self.usuario)
+        self.cuota = PagoCuota.objects.create(afiliado=self.perfil, mes=12, anio=2026, monto=Decimal("15000"))
+        self.url = reverse("actualizar_estado_cuota", args=[self.cuota.pk])
+
+    def _mp(self, sdk, buscados, estado_al_consultar="approved", referencia=None):
+        """Simula Mercado Pago: lo que devuelve la búsqueda y la consulta del pago por su número."""
+        pago = sdk.return_value.payment.return_value
+        pago.search.return_value = {"response": {"results": buscados}}
+        pago.get.return_value = {
+            "response": {"status": estado_al_consultar, "external_reference": referencia or str(self.cuota.pk)}
+        }
+
+    @override_settings(MP_ACCESS_TOKEN="token-de-prueba")
+    @mock.patch("pagos.views.mercadopago.SDK")
+    def test_se_aprueba_si_mercado_pago_encuentra_el_pago(self, sdk):
+        self._mp(sdk, [{"id": 123, "status": "approved", "external_reference": str(self.cuota.pk)}])
+        respuesta = self.client.post(self.url)
+        self.assertRedirects(respuesta, reverse("mis_cuotas"))
+        self.cuota.refresh_from_db()
+        self.assertEqual(self.cuota.estado, "aprobado")
+        self.assertEqual(self.cuota.mp_payment_id, "123")
+        self.assertIsNotNone(self.cuota.fecha_pago)
+
+    @override_settings(MP_ACCESS_TOKEN="token-de-prueba")
+    @mock.patch("pagos.views.mercadopago.SDK")
+    def test_sin_pagos_aprobados_la_cuota_sigue_pendiente(self, sdk):
+        self._mp(sdk, [])
+        self.client.post(self.url)
+        self.cuota.refresh_from_db()
+        self.assertEqual(self.cuota.estado, "pendiente")
+
+    @override_settings(MP_ACCESS_TOKEN="token-de-prueba")
+    @mock.patch("pagos.views.mercadopago.SDK")
+    def test_un_pago_de_otra_cuota_no_aprueba_esta(self, sdk):
+        self._mp(sdk, [{"id": 123, "status": "approved", "external_reference": "999"}], referencia="999")
+        self.client.post(self.url)
+        self.cuota.refresh_from_db()
+        self.assertEqual(self.cuota.estado, "pendiente")
+
+    @override_settings(MP_ACCESS_TOKEN="token-de-prueba")
+    @mock.patch("pagos.views.mercadopago.SDK")
+    def test_si_la_consulta_falla_no_se_toca_el_estado(self, sdk):
+        sdk.return_value.payment.return_value.search.side_effect = RuntimeError("sin red")
+        respuesta = self.client.post(self.url)
+        self.assertRedirects(respuesta, reverse("mis_cuotas"))
+        self.cuota.refresh_from_db()
+        self.assertEqual(self.cuota.estado, "pendiente")
+
+    @override_settings(MP_ACCESS_TOKEN="token-de-prueba")
+    @mock.patch("pagos.views.mercadopago.SDK")
+    def test_una_cuota_que_no_esta_pendiente_no_consulta_a_mercado_pago(self, sdk):
+        self.cuota.estado = "rechazado"
+        self.cuota.save()
+        self.client.post(self.url)
+        sdk.assert_not_called()
+        self.cuota.refresh_from_db()
+        self.assertEqual(self.cuota.estado, "rechazado")
+
+    def test_otro_afiliado_no_puede_actualizar_la_cuota(self):
+        otro, _ = crear_afiliado("otra@prueba.org", "Otro Instituto")
+        self.client.force_login(otro)
+        self.assertEqual(self.client.post(self.url).status_code, 404)
+
+    def test_solo_acepta_post_y_pide_sesion(self):
+        self.assertEqual(self.client.get(self.url).status_code, 405)
+        self.client.logout()
+        respuesta = self.client.post(self.url)
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn(reverse("cuentas:login"), respuesta.url)
+
+    def test_el_listado_ofrece_el_boton_solo_en_cuotas_pendientes(self):
+        self.assertContains(self.client.get(reverse("mis_cuotas")), "Actualizar estado")
+        self.cuota.estado = "aprobado"
+        self.cuota.save()
+        self.assertNotContains(self.client.get(reverse("mis_cuotas")), "Actualizar estado")
+
+
+@entorno_de_pruebas
 class CuotasListadosTests(TestCase):
     def setUp(self):
         self.usuario, self.perfil = crear_afiliado()

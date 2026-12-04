@@ -3,6 +3,7 @@ import mercadopago
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 from django.utils import timezone
@@ -161,6 +162,54 @@ def resultado_pago(request):
     # Si Mercado Pago no confirma nada, no se toca el estado.
 
     return render(request, "pagos/resultado_pago.html", {"pago": pago, "cuota": pago})
+
+def _pago_aprobado_en_mp(pago):
+    """Busca en Mercado Pago un pago aprobado con la referencia de esta cuota.
+
+    Devuelve su número, "" si no hay ninguno, o None si no se pudo consultar.
+    """
+    if not settings.MP_ACCESS_TOKEN:
+        return None
+    try:
+        respuesta = mercadopago.SDK(settings.MP_ACCESS_TOKEN).payment().search(
+            {"external_reference": str(pago.pk), "status": "approved"}
+        )
+        resultados = respuesta.get("response", {}).get("results", [])
+    except Exception:  # noqa: BLE001 - un error de red no debe romper la pantalla
+        return None
+    for dato in resultados:
+        if str(dato.get("external_reference", "")) == str(pago.pk) and dato.get("status") == "approved":
+            return str(dato.get("id", ""))
+    return ""
+
+@login_required
+@require_http_methods(["POST"])
+def actualizar_estado_cuota(request, pk):
+    """El afiliado vuelve a preguntarle a Mercado Pago por una cuota pendiente.
+
+    Sirve cuando pagó y cerró la pestaña antes de volver al sitio. El estado solo
+    cambia si Mercado Pago confirma el pago con la referencia de esta cuota.
+    """
+    perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
+    if perfil is None:
+        raise Http404
+    pago = get_object_or_404(PagoCuota, pk=pk, afiliado=perfil)
+    if pago.estado != "pendiente":
+        messages.info(request, "Solo se puede actualizar una cuota pendiente.")
+        return redirect("mis_cuotas")
+
+    payment_id = _pago_aprobado_en_mp(pago)
+    if payment_id == "":
+        messages.info(request, "Mercado Pago todavía no registra un pago aprobado para esta cuota.")
+    elif payment_id and _estado_verificado_en_mp(pago, payment_id) == "approved":
+        pago.estado = "aprobado"
+        pago.mp_payment_id = payment_id
+        pago.fecha_pago = pago.fecha_pago or timezone.now()
+        pago.save()
+        messages.success(request, "Encontramos tu pago: la cuota figura como paga.")
+    else:
+        messages.error(request, "No pudimos consultar a Mercado Pago. Probá de nuevo en unos minutos.")
+    return redirect("mis_cuotas")
 
 @login_required
 def mis_cuotas(request):

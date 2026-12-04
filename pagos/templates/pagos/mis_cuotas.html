@@ -40,7 +40,15 @@
                             <td><strong>{{ cuota.get_mes_display }} / {{ cuota.anio }}</strong></td>
                             <td class="pagos-monto-destacado">${{ cuota.monto }}</td>
                             <td>{{ cuota.medio_pago }}</td>
-                            <td><span class="pagos-estado-badge">{{ cuota.get_estado_display }}</span></td>
+                            <td>
+                                <span class="pagos-estado-badge">{{ cuota.get_estado_display }}</span>
+                                {% if cuota.estado == "pendiente" %}
+                                    <form method="post" action="{% url 'actualizar_estado_cuota' cuota.pk %}" class="mt-2">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm pagos-btn-secundario">Actualizar estado</button>
+                                    </form>
+                                {% endif %}
+                            </td>
                             <td>{% if cuota.fecha_pago %}{{ cuota.fecha_pago|date:"d/m/Y H:i" }}{% else %}-{% endif %}</td>
                             <td>{{ cuota.mp_payment_id|default:"-" }}</td>
                         </tr>
