@@ -29,6 +29,7 @@
                             <th>CUIT</th>
                             <th>Contacto</th>
                             <th>Fecha</th>
+                            <th>Adjuntos</th>
                             <th>Estado</th>
                             <th class="text-end">Acciones</th>
                         </tr>
@@ -50,6 +51,17 @@
                                 {% endif %}
                             </td>
                             <td>{{ solicitud.fecha_solicitud|date:"d/m/Y" }}</td>
+                            <td>
+                                {% if solicitud.documentacion %}
+                                    <div><a href="{{ solicitud.documentacion.url }}" target="_blank" rel="noopener">Documentación</a></div>
+                                {% endif %}
+                                {% if solicitud.imagen %}
+                                    <div><a href="{{ solicitud.imagen.url }}" target="_blank" rel="noopener">Imagen</a></div>
+                                {% endif %}
+                                {% if not solicitud.documentacion and not solicitud.imagen %}
+                                    <small class="afiliacion-subtitulo">Sin adjuntos</small>
+                                {% endif %}
+                            </td>
                             <td>
                                 {% if solicitud.estado == "aprobada" %}
                                     <span class="afiliacion-badge-aprobada">{{ solicitud.get_estado_display }}</span>
@@ -76,7 +88,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="6" class="text-center py-4 afiliacion-subtitulo">
+                            <td colspan="7" class="text-center py-4 afiliacion-subtitulo">
                                 No hay solicitudes de afiliación registradas por el momento.
                             </td>
                         </tr>

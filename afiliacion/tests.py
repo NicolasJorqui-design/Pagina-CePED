@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from afiliacion.models import PerfilAfiliado, SolicitudAfiliacion
@@ -47,6 +47,29 @@ class GestionSolicitudesTests(TestCase):
         respuesta = self.client.get(reverse("gestion_solicitudes"))
         self.assertEqual(respuesta.status_code, 302)
         self.assertIn(reverse("cuentas:login"), respuesta.url)
+
+    @override_settings(
+        STORAGES={
+            "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+        }
+    )
+    def test_la_gestion_muestra_los_enlaces_a_los_adjuntos(self):
+        # Alcanza con el nombre del archivo: la prueba solo mira el enlace, no escribe en disco.
+        solicitud = crear_solicitud(
+            email="otro@prueba.org",
+            documentacion="solicitudes/documentacion/acta.pdf",
+        )
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse("gestion_solicitudes"))
+        self.assertContains(respuesta, "/media/solicitudes/documentacion/acta.pdf")
+        self.assertContains(respuesta, "Documentación</a>")
+        self.assertNotContains(respuesta, "Imagen</a>")
+
+    def test_una_solicitud_sin_archivos_dice_sin_adjuntos(self):
+        self.client.force_login(self.admin)
+        respuesta = self.client.get(reverse("gestion_solicitudes"))
+        self.assertContains(respuesta, "Sin adjuntos")
 
     def test_aprobar_crea_usuario_con_clave_aleatoria_y_perfil(self):
         self.client.force_login(self.admin)
