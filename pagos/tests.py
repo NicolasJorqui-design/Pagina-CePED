@@ -101,7 +101,8 @@ class PagarCuotaTests(TestCase):
 @entorno_de_pruebas
 class ResultadoPagoTests(TestCase):
     def setUp(self):
-        _, self.perfil = crear_afiliado()
+        self.usuario, self.perfil = crear_afiliado()
+        self.client.force_login(self.usuario)
         self.cuota = PagoCuota.objects.create(afiliado=self.perfil, mes=12, anio=2026, monto=Decimal("15000"))
 
     def test_la_url_de_retorno_sola_no_aprueba_el_pago(self):
@@ -146,6 +147,37 @@ class ResultadoPagoTests(TestCase):
 
     def test_pago_inexistente_da_404(self):
         self.assertEqual(self.client.get(reverse("resultado_pago"), {"pago_id": 9999}).status_code, 404)
+
+    def test_sin_sesion_pide_ingresar(self):
+        self.client.logout()
+        respuesta = self.client.get(reverse("resultado_pago"), {"pago_id": self.cuota.pk})
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn(reverse("cuentas:login"), respuesta.url)
+
+    def test_otro_afiliado_no_puede_abrir_la_cuota(self):
+        otro, _ = crear_afiliado("otra@prueba.org", "Otro Instituto")
+        self.client.force_login(otro)
+        respuesta = self.client.get(reverse("resultado_pago"), {"pago_id": self.cuota.pk})
+        self.assertEqual(respuesta.status_code, 404)
+
+    @override_settings(MP_ACCESS_TOKEN="token-de-prueba")
+    @mock.patch("pagos.views.mercadopago.SDK")
+    def test_una_cuota_aprobada_no_vuelve_a_rechazado(self, sdk):
+        self.cuota.estado = "aprobado"
+        self.cuota.save()
+        sdk.return_value.payment.return_value.get.return_value = {
+            "response": {"status": "rejected", "external_reference": str(self.cuota.pk)}
+        }
+        self.client.get(reverse("resultado_pago"), {"pago_id": self.cuota.pk, "payment_id": "123"})
+        self.cuota.refresh_from_db()
+        self.assertEqual(self.cuota.estado, "aprobado")
+
+    def test_una_cuota_rechazada_no_vuelve_a_pendiente(self):
+        self.cuota.estado = "rechazado"
+        self.cuota.save()
+        self.client.get(reverse("resultado_pago"), {"pago_id": self.cuota.pk})
+        self.cuota.refresh_from_db()
+        self.assertEqual(self.cuota.estado, "rechazado")
 
 
 @entorno_de_pruebas

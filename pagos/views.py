@@ -136,27 +136,30 @@ def _estado_verificado_en_mp(pago, payment_id):
         return None
     return datos.get("status")
 
+@login_required
 def resultado_pago(request):
-    pago = get_object_or_404(PagoCuota, pk=request.GET.get("pago_id"))
+    perfil = PerfilAfiliado.objects.filter(usuario=request.user).first()
+    # Solo el afiliado dueño de la cuota puede abrir su resultado.
+    pago = get_object_or_404(PagoCuota, pk=request.GET.get("pago_id"), afiliado=perfil)
     payment_id = request.GET.get("payment_id", "")
 
-    if pago.estado == "anulada":
-        # Una cuota anulada por la administración no vuelve a cambiar de estado.
+    # Una cuota anulada o ya aprobada no se modifica desde esta pantalla.
+    if pago.estado in ("anulada", "aprobado"):
         return render(request, "pagos/resultado_pago.html", {"pago": pago, "cuota": pago})
 
-    # El estado "aprobado" solo se acepta si Mercado Pago lo confirma;
-    # la URL de retorno por sí sola no alcanza para marcar una cuota como paga.
+    # El estado solo cambia si Mercado Pago lo confirma; la URL por sí sola no alcanza.
     estado_mp = _estado_verificado_en_mp(pago, payment_id)
     if estado_mp == "approved":
         pago.estado = "aprobado"
         pago.mp_payment_id = payment_id
         pago.fecha_pago = pago.fecha_pago or timezone.now()
-    elif estado_mp in ("rejected", "cancelled"):
+        pago.save()
+    elif estado_mp in ("rejected", "cancelled") and pago.estado == "pendiente":
         pago.estado = "rechazado" if estado_mp == "rejected" else "cancelado"
         pago.mp_payment_id = payment_id
-    elif pago.estado != "aprobado":
-        pago.estado = "pendiente"  # a la espera de la confirmación de Mercado Pago
-    pago.save()
+        pago.save()
+    # Si Mercado Pago no confirma nada, no se toca el estado.
+
     return render(request, "pagos/resultado_pago.html", {"pago": pago, "cuota": pago})
 
 @login_required
