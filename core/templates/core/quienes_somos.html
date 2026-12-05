@@ -117,8 +117,10 @@
     {% else %}
     <p class="text-center core-subtitulo">Todavía no hay instituciones asociadas publicadas. Las que se incorporen aparecerán en esta sección.</p>
     {% endif %}
+    {% if not request.user.is_authenticated %}
     <div class="text-center mt-4">
         <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped">Asociar mi Institución</a>
     </div>
+    {% endif %}
 </div>
 {% endblock %}

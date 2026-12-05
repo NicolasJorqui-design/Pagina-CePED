@@ -1,5 +1,11 @@
+import re
+
 from django import forms
-from .models import SolicitudAfiliacion
+from .models import PerfilAfiliado, SolicitudAfiliacion
+
+
+def _solo_digitos(texto):
+    return re.sub(r"\D", "", texto or "")
 
 
 class SolicitudAfiliacionForm(forms.ModelForm):
@@ -78,3 +84,21 @@ class SolicitudAfiliacionForm(forms.ModelForm):
                 attrs={"class": "form-control afiliacion-input", "rows": 4}
             ),
         }
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("motivo") != "ASOCIAR":
+            return datos
+
+        vigentes = SolicitudAfiliacion.objects.filter(estado__in=["pendiente", "aprobada"], motivo="ASOCIAR")
+        cuit = _solo_digitos(datos.get("cuit"))
+        if cuit:
+            repetido = any(_solo_digitos(c) == cuit for c in vigentes.values_list("cuit", flat=True))
+            ya_afiliada = any(_solo_digitos(c) == cuit for c in PerfilAfiliado.objects.values_list("cuit", flat=True))
+            if repetido or ya_afiliada:
+                self.add_error("cuit", "Ya hay una solicitud o una institución afiliada con ese CUIT.")
+
+        email = (datos.get("email") or "").strip()
+        if email and vigentes.filter(email__iexact=email).exists():
+            self.add_error("email", "Ya hay una solicitud de afiliación con ese correo electrónico.")
+        return datos

@@ -75,7 +75,13 @@
                         </a>
                     {% endif %}
                 </div>
-                {% if not request.user.is_staff %}<a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped btn-asociar-centro text-nowrap">Asociar mi Centro</a>{% endif %}
+                {% if not request.user.is_authenticated %}
+                <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped btn-asociar-centro text-nowrap">Asociar mi Centro</a>
+                {% elif not request.user.is_staff %}
+                {% with perfil=request.user.perfil_afiliado %}
+                <span class="btn btn-ceped btn-asociar-centro text-nowrap pe-none" aria-disabled="true">{% if perfil.estado == "activo" %}Institución activa{% elif perfil.estado == "suspendido" %}Afiliación suspendida{% else %}Afiliación pendiente{% endif %}</span>
+                {% endwith %}
+                {% endif %}
             </div>
         </div>
     </nav>

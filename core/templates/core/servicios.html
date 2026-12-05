@@ -30,8 +30,10 @@
         <p class="core-subtitulo fs-5">Todavía no hay servicios cargados.</p>
     </div>
     {% endif %}
+    {% if not request.user.is_authenticated %}
     <div class="text-center mt-5">
         <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped btn-lg fw-bold px-4">Asociar mi Institución</a>
     </div>
+    {% endif %}
 </div>
 {% endblock %}

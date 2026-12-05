@@ -51,8 +51,11 @@ class DatosDeEjemploTests(TestCase):
     def test_cargar_demo_agrega_sin_duplicar(self):
         call_command("cargar_demo", stdout=StringIO())
         cantidad = (Noticia.objects.count(), SolicitudAfiliacion.objects.count(), PagoCuota.objects.count(), PreguntaFrecuente.objects.count(), Servicio.objects.count())
-        self.assertGreaterEqual(Noticia.objects.filter(tipo="evento").count(), 6)
+        self.assertGreaterEqual(Noticia.objects.filter(tipo="evento").count(), 5)
         self.assertGreaterEqual(Noticia.objects.filter(tipo="noticia").count(), 6)
+        congreso = Noticia.objects.get(titulo="Congreso Internacional de Educación a Distancia")
+        self.assertEqual(congreso.tipo, "noticia")
+        self.assertIsNone(congreso.fecha_evento)
         self.assertGreaterEqual(SolicitudAfiliacion.objects.count(), 10)
         self.assertGreaterEqual(PerfilAfiliado.objects.count(), 10)
         self.assertGreaterEqual(PagoCuota.objects.count(), 10)

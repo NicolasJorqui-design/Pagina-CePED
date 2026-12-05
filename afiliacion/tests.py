@@ -36,6 +36,42 @@ class SolicitudTests(TestCase):
         self.client.post(reverse("solicitar_afiliacion"), {**SOLICITUD, "email": "no-es-correo"})
         self.assertEqual(SolicitudAfiliacion.objects.count(), 0)
 
+    def test_no_permite_repetir_el_cuit_de_una_solicitud_vigente(self):
+        crear_solicitud()
+        respuesta = self.client.post(
+            reverse("solicitar_afiliacion"), {**SOLICITUD, "cuit": "30123456789", "email": "otro@prueba.org"}
+        )
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "Ya hay una solicitud o una institución afiliada con ese CUIT")
+        self.assertEqual(SolicitudAfiliacion.objects.count(), 1)
+
+    def test_no_permite_repetir_el_correo_de_una_solicitud_vigente(self):
+        crear_solicitud()
+        respuesta = self.client.post(
+            reverse("solicitar_afiliacion"), {**SOLICITUD, "cuit": "30-99999999-1", "email": "CONTACTO@prueba.org"}
+        )
+        self.assertContains(respuesta, "Ya hay una solicitud de afiliación con ese correo electrónico")
+        self.assertEqual(SolicitudAfiliacion.objects.count(), 1)
+
+    def test_no_permite_solicitar_con_el_cuit_de_una_institucion_afiliada(self):
+        usuario = Usuario.objects.create_user("afiliado", "afiliado@x.org", "Clave-segura-123")
+        PerfilAfiliado.objects.create(usuario=usuario, institucion="Ya afiliada", cuit="30-12345678-9")
+        respuesta = self.client.post(reverse("solicitar_afiliacion"), {**SOLICITUD, "email": "nuevo@prueba.org"})
+        self.assertContains(respuesta, "Ya hay una solicitud o una institución afiliada con ese CUIT")
+        self.assertEqual(SolicitudAfiliacion.objects.count(), 0)
+
+    def test_una_solicitud_rechazada_permite_volver_a_presentarla(self):
+        crear_solicitud(estado="rechazada")
+        respuesta = self.client.post(reverse("solicitar_afiliacion"), SOLICITUD)
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(SolicitudAfiliacion.objects.count(), 2)
+
+    def test_una_consulta_general_no_se_bloquea_por_datos_repetidos(self):
+        crear_solicitud()
+        respuesta = self.client.post(reverse("solicitar_afiliacion"), {**SOLICITUD, "motivo": "CONSULTA"})
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertEqual(SolicitudAfiliacion.objects.count(), 2)
+
 
 @entorno_de_pruebas
 class GestionSolicitudesTests(TestCase):

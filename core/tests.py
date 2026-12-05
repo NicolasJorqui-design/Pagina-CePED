@@ -92,6 +92,47 @@ class ContactoTests(TestCase):
 
 
 @entorno_de_pruebas
+class BotonesDeAfiliacionTests(TestCase):
+    PAGINAS = ("inicio", "servicios", "quienes_somos")
+
+    def _ingresar(self, estado="activo", personal=False):
+        usuario = Usuario.objects.create_user(
+            "inst", "inst@x.org", "Clave-segura-123", is_active=True, estado=Usuario.Estado.APROBADO, is_staff=personal
+        )
+        if not personal:
+            PerfilAfiliado.objects.create(usuario=usuario, institucion="Instituto Uno", estado=estado)
+        self.client.force_login(usuario)
+
+    def test_sin_sesion_se_ofrece_asociar_la_institucion(self):
+        for nombre in self.PAGINAS:
+            with self.subTest(pagina=nombre):
+                self.assertContains(self.client.get(reverse(nombre)), "Asociar mi Institución")
+        self.assertContains(self.client.get(reverse("inicio")), "Asociar mi Centro")
+
+    def test_con_sesion_no_se_ofrece_asociar(self):
+        self._ingresar()
+        for nombre in self.PAGINAS:
+            with self.subTest(pagina=nombre):
+                respuesta = self.client.get(reverse(nombre))
+                self.assertNotContains(respuesta, "Asociar mi Institución")
+                self.assertNotContains(respuesta, "Asociar mi Centro")
+
+    def test_el_afiliado_activo_ve_el_estado_en_el_encabezado(self):
+        self._ingresar("activo")
+        self.assertContains(self.client.get(reverse("servicios")), "Institución activa")
+
+    def test_el_estado_del_encabezado_sigue_al_del_perfil(self):
+        self._ingresar("suspendido")
+        self.assertContains(self.client.get(reverse("servicios")), "Afiliación suspendida")
+
+    def test_el_personal_no_ve_el_boton_ni_un_estado(self):
+        self._ingresar(personal=True)
+        respuesta = self.client.get(reverse("servicios"))
+        self.assertNotContains(respuesta, "Asociar mi")
+        self.assertNotContains(respuesta, "Institución activa")
+
+
+@entorno_de_pruebas
 class QuienesSomosTests(TestCase):
     def test_muestra_el_organigrama_y_la_comision_directiva(self):
         respuesta = self.client.get(reverse("quienes_somos"))

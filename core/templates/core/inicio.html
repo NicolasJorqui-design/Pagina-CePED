@@ -16,7 +16,7 @@
                     Promovemos la representación, la calidad pedagógica y el desarrollo tecnológico de la educación a distancia en la región.
                 </p>
                 <div class="d-flex flex-wrap gap-3">
-                    <a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped btn-lg fw-bold px-4">Asociar mi Institución</a>
+                    {% if not request.user.is_authenticated %}<a href="{% url 'solicitar_afiliacion' %}" class="btn btn-ceped btn-lg fw-bold px-4">Asociar mi Institución</a>{% endif %}
                     <a href="{% url 'quienes_somos' %}" class="btn btn-outline-ceped btn-lg px-4">Conocer la Asociación</a>
                 </div>
             </div>
